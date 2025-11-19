@@ -6,11 +6,21 @@ import tensorflow as tf
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
 import pickle
+import argparse
 
-# CHANGE THE BELOW BEFORE RUNNING PLS
-epochs = 30
-data = pd.read_csv("landmarks.csv")
-models_dir = "models"
+parser = argparse.ArgumentParser(description="Train ASL landmark classifier.")
+parser.add_argument("--epochs", type=int, default=30, help="Number of training epochs (default: 30)")
+parser.add_argument("--data", type=str, default="landmarks.csv", help="Path to CSV data file (default: landmarks.csv)")
+parser.add_argument("--models_dir", type=str, default="models", help="Directory to save models (default: models)")
+parser.add_argument("--batch_size", type=int, default=32, help="Batch size for training (default: 32)")
+parser.add_argument("--test_size", type=float, default=0.2, help="Test set fraction (default: 0.2)")
+args = parser.parse_args()
+
+epochs = args.epochs
+data = pd.read_csv(args.data)
+models_dir = args.models_dir
+batch_size = args.batch_size
+test_size = args.test_size
 
 features = data.drop("label", axis=1).values
 labels = data["label"].values
@@ -22,7 +32,7 @@ labels_num = label_encoder.fit_transform(labels)
 num_classes = len(set(labels))
 
 X_train, X_test, y_train, y_test = train_test_split(
-    features, labels_num, test_size=0.2, random_state=42, shuffle=True
+    features, labels_num, test_size=test_size, random_state=42, shuffle=True
 )
 
 model = tf.keras.Sequential()
@@ -41,8 +51,8 @@ model.summary()
 
 history = model.fit(
     X_train, y_train,
-    epochs=30,
-    batch_size=32,
+    epochs=epochs,
+    batch_size=batch_size,
     validation_data=(X_test, y_test)
 )
 

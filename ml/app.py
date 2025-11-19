@@ -4,8 +4,13 @@ import mediapipe as mp
 import numpy as np
 import tensorflow as tf
 import pickle
+import argparse
 
-models_path = 'models'
+parser = argparse.ArgumentParser(description="ASL landmark classifier app.")
+parser.add_argument("--models_dir", type=str, default="models", help="Directory containing models (default: models)")
+args = parser.parse_args()
+
+models_path = args.models_dir
 
 # List all .keras models in the models folder, sorted from newest to oldest (TODO: change it to sort by date by filename later)
 model_files = [f for f in os.listdir(models_path) if f.endswith('.keras')]
