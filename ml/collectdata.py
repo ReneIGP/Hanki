@@ -7,6 +7,15 @@ output_file = "landmarks.csv"
 # label = "Pointing"
 
 label = input("Enter the landmark name:")
+labels_file = "labels.txt"
+if not os.path.exists(labels_file):
+    with open(labels_file, "w") as f:
+        f.write(label + "\n")
+else:
+    with open(labels_file, "r+") as f:
+        labels = [l.strip() for l in f.readlines()]
+        if label not in labels:
+            f.write(label + "\n")
 
 # if the dataset file does not exist prepare a new one
 if not os.path.exists(output_file):

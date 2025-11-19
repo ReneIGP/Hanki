@@ -3,13 +3,10 @@ import cv2
 import mediapipe as mp
 import numpy as np
 import tensorflow as tf
+import pickle
 
 models_path = 'models'
-classes = ['Closed', 'Open', "Pointing"] # i think those has to match in the correct order
-# classes = [
-#     'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
-#     'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'
-# ]
+
 # List all .keras models in the models folder, sorted from newest to oldest (TODO: change it to sort by date by filename later)
 model_files = [f for f in os.listdir(models_path) if f.endswith('.keras')]
 model_files.sort(key=lambda f: os.path.getmtime(os.path.join(models_path, f)), reverse=True)
@@ -35,8 +32,13 @@ print(selected_idx)
 print(model_files)
 print(model_files[selected_idx])
 model_file = model_files[selected_idx]
-
 model = tf.keras.models.load_model(os.path.join(models_path, model_file))
+
+encoder_file = model_file.replace('.keras', '_label_encoder.pkl')
+encoder_path = os.path.join(models_path, encoder_file)
+with open(encoder_path, "rb") as f:
+    label_encoder = pickle.load(f)
+classes = list(label_encoder.classes_)
 
 # mediapipe setup
 mp_hands = mp.solutions.hands

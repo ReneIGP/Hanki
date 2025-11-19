@@ -5,12 +5,12 @@ import numpy as np
 import tensorflow as tf
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
+import pickle
 
 # CHANGE THE BELOW BEFORE RUNNING PLS
 epochs = 30
-num_classes = 3
-models_dir = "models"
 data = pd.read_csv("landmarks.csv")
+models_dir = "models"
 
 features = data.drop("label", axis=1).values
 labels = data["label"].values
@@ -18,6 +18,8 @@ labels = data["label"].values
 # encode labels to numbers
 label_encoder = LabelEncoder()
 labels_num = label_encoder.fit_transform(labels)
+
+num_classes = len(set(labels))
 
 X_train, X_test, y_train, y_test = train_test_split(
     features, labels_num, test_size=0.2, random_state=42, shuffle=True
@@ -52,3 +54,8 @@ timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 model_path = f"{models_dir}/asl_model_{num_classes}classes_{epochs}epochs_{timestamp}.keras"
 model.save(model_path)
 print("Saved: ", model_path)
+
+encoder_path = model_path.replace('.keras', '_label_encoder.pkl')
+with open(encoder_path, "wb") as f:
+    pickle.dump(label_encoder, f)
+print("Saved label encoder:", encoder_path)
