@@ -1,0 +1,11 @@
+# global
+**/.DS_Store
+**/.idea
+**/*.zip
+
+# ml
+ml/data/
+ml/data_archive/
+ml/data*/
+ml/**/*.html
+ml/**/landmarks.csv
