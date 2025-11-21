@@ -74,6 +74,9 @@ In the server directory run *pip install requirements.txt*
 
 ## Usage
 
+# Web
+to run the web app execute *npm run dev*
+
 # Server
 to run the server execute *python manage.py runserver*
 
