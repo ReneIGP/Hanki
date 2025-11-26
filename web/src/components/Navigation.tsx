@@ -19,6 +19,9 @@ export function Navigation() {
                             <Link to="/">Home</Link>
                         </li>
                         <li>
+                            <Link to="/learn">Start learning</Link>
+                        </li>
+                        <li>
                             <button onClick={handleLogout}>Logout</button>
                         </li>
                     </>

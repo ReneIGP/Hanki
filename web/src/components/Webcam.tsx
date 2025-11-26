@@ -5,36 +5,89 @@ import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
 import { useRef, useCallback, useEffect, useState } from "react";
 import Webcam from "react-webcam";
 
-let handLandmarker = undefined;
-
-const VideoConstraints = {
-    height: 600,
-    width: 600,
-    facingMode: "user"
-};
-
-// function to create the mediapipe instance of handlandmarker
-async function createHandLandmarker() {
-    const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0/wasm");
-
-    handLandmarker = await HandLandmarker.createFromOptions(vision, {
-        baseOptions: {
-            modelAssetPath: `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`,
-            delegate: "GPU"
-        },
-        runningMode: "VIDEO",
-        numHands: 1,
-    });
-}
-createHandLandmarker();
-
 export function WebCam() {
+    const VideoConstraints = {
+        width: 1280,
+        height: 720,
+        facingMode: "user",
+        video: true
+    };
+
+    let results = useRef(undefined);
+    const handLandmarker = useRef(undefined);
     const webcamRef = useRef(null);
     const canvasRef = useRef(null);
+    // const [modelLoaded, setModelLoaded] = useState(false);
     const [isTracking, setIsTracking] = useState(false);
+    const [error, setError] = useState("");
     const animationFrameRef = useRef(null);
 
-    const drawLandmarks = (landmarks, ctx) => {
+
+
+    // function to create the mediapipe instance of handlandmarker
+    const createHandLandmarker = useCallback(async () => {
+        try {
+            const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0/wasm");
+
+            // set the ref to the loaded model and activate tag
+            handLandmarker.current = await HandLandmarker.createFromOptions(vision, {
+                baseOptions: {
+                    modelAssetPath: `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`,
+                    delegate: "GPU"
+                },
+                runningMode: "VIDEO",
+                numHands: 1,
+            });
+        }
+        catch (err: any) {
+            // catch any errors with loading the model
+            const errMessage = "Internal Server Error. Failed to load MediaPipe model."
+            setError(errMessage);
+        }
+    }, []);
+
+    // capture video stream
+    const capture = useCallback(() => {
+        if (!handLandmarker.current) {
+            console.log("Wait! Still loading handlandmarker");
+            return;
+        }
+        setIsTracking((prev) => !prev);
+    }, []);
+
+    // function to detect the hand from the webcam
+    const detectHands = useCallback(() => {
+
+        // check if everything is ready
+        if (!handLandmarker.current || !webcamRef.current || !canvasRef.current) {
+            return;
+        }
+
+        // set the camera output to this variable
+        const video = webcamRef.current.video;
+
+        // check video is playing and start detecting
+        let lastVideoTime = -1;
+        if (video.readyState === video.HAVE_ENOUGH_DATA && lastVideoTime !== video.currentTime) {
+            let startTimeMs = performance.now();
+            lastVideoTime = video.currentTime
+            results.current = handLandmarker.current.detectForVideo(video, startTimeMs);
+
+            // log landmarks if hand is detected
+            if (results.current.landmarks) {
+                for (const landmarks of results.current.landmarks) {
+                    console.log(landmarks)
+                }
+            }
+        }
+
+        if (isTracking) {
+            animationFrameRef.current = requestAnimationFrame(detectHands);
+        }
+    }, [isTracking]);
+
+    // do we want to show users the hand tracking even? i dont think so
+    /*const drawLandmarks = (landmarks, ctx) => {
         // Draw connections
         const connections = [
             [0, 1], [1, 2], [2, 3], [3, 4], // Thumb
@@ -66,36 +119,9 @@ export function WebCam() {
             ctx.fill();
         });
     };
+    */
 
-    const detectHands = useCallback(() => {
-        if (!handLandmarker || !webcamRef.current || !canvasRef.current) {
-            return;
-        }
-
-        const video = webcamRef.current.video;
-        const canvas = canvasRef.current;
-        const ctx = canvas.getContext("2d");
-
-        if (video.readyState === video.HAVE_ENOUGH_DATA) {
-            const startTimeMs = performance.now();
-            const results = handLandmarker.detectForVideo(video, startTimeMs);
-
-            // Clear canvas
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            // Draw landmarks if hand detected
-            if (results.landmarks && results.landmarks.length > 0) {
-                results.landmarks.forEach((landmarks) => {
-                    drawLandmarks(landmarks, ctx);
-                });
-            }
-        }
-
-        if (isTracking) {
-            animationFrameRef.current = requestAnimationFrame(detectHands);
-        }
-    }, [isTracking]);
-
+    // mount tracking
     useEffect(() => {
         if (isTracking) {
             detectHands();
@@ -107,30 +133,75 @@ export function WebCam() {
         };
     }, [isTracking, detectHands]);
 
-    const capture = useCallback(() => {
-        if (!handLandmarker) {
-            console.log("Wait! Still loading handlandmarker");
-            return;
-        }
-        setIsTracking((prev) => !prev);
-    }, []);
+    // mount the model loading
+    useEffect(() => {
+        createHandLandmarker();
+    }, [createHandLandmarker]);
+
 
     return (
-        <div style={{ position: "relative", display: "inline-block" }}>
+        <div style={{ position: "relative", width: "800px", height: "600px" }}>
+            {error && (
+                <div style={{
+                    position: "absolute",
+                    top: "50%",
+                    left: "50%",
+                    transform: "translate(-50%, -50%)",
+                    backgroundColor: "rgba(255, 0, 0, 0.9)",
+                    color: "white",
+                    padding: "20px",
+                    borderRadius: "10px",
+                    zIndex: 20,
+                    textAlign: "center",
+                    maxWidth: "600px"
+                }}>
+                    <strong>Error:</strong> {error}
+                </div>
+            )}
             <Webcam
                 audio={false}
                 height={600}
                 ref={webcamRef}
                 screenshotFormat="image/jpeg"
-                width={600}
+                width={800}
                 videoConstraints={VideoConstraints}
                 style={{ position: "absolute", top: 0, left: 0 }}
             />
+            {/* Bounding box overlay */}
+            <div
+                style={{
+                    position: "absolute",
+                    top: "50%",
+                    left: "50%",
+                    transform: "translate(-50%, -50%)",
+                    width: "400px",
+                    height: "400px",
+                    border: "3px solid #00FF00",
+                    borderRadius: "10px",
+                    pointerEvents: "none",
+                    boxShadow: "0 0 0 9999px rgba(0, 0, 0, 0.5)"
+                }}
+            >
+                <div style={{
+                    position: "absolute",
+                    top: "-30px",
+                    left: "50%",
+                    transform: "translateX(-50%)",
+                    color: "#00FF00",
+                    fontSize: "16px",
+                    fontWeight: "bold",
+                    backgroundColor: "rgba(0, 0, 0, 0.7)",
+                    padding: "5px 15px",
+                    borderRadius: "5px"
+                }}>
+                    Place hand here
+                </div>
+            </div>
             <canvas
                 ref={canvasRef}
-                width={600}
+                width={800}
                 height={600}
-                style={{ position: "absolute", top: 0, left: 0, pointerEvents: "none" }}
+                style={{ position: "absolute", top: 0, left: 0, pointerEvents: "none", display: "none" }}
             />
             <button
                 onClick={capture}
