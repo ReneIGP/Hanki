@@ -14,7 +14,7 @@ To run the server:
 daphne dit826.asgi:application
 ```
 
-For the socket testing see `/ml/app+websocket.py`
+For the socket testing see `/ml/app_websocket.py`
 
 For the end-point testing see `/insomnia/` directory.
 ```zsh
