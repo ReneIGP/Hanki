@@ -3,7 +3,7 @@ from django.urls import path, include
 from api.test.views import TestView
 from api.models.views import (
     ModelListView, ModelTrainView, ModelSelectView, ModelDeleteView,
-    ModelPredictView, ActiveModelPredictView
+    ModelPredictView
 )
 from api.user.views import signup
 
@@ -16,10 +16,9 @@ urlpatterns = router.urls + [
     path('signup/', signup, name='signup'),
     path('models/predict/', ModelPredictView.as_view(), name='prediction'),
     path('models/train/', ModelTrainView.as_view(), name='train'),
-    path('models', ModelListView.as_view()),
-    path('models/<int:model_id>/train', ModelTrainView.as_view()),
-    path('models/<int:model_id>/select', ModelSelectView.as_view()),
-    path('models/<int:model_id>', ModelDeleteView.as_view()),
-    path('models/<int:model_id>/predict', ModelPredictView.as_view()),
-    path('predict', ActiveModelPredictView.as_view()),
+    path('models/', ModelListView.as_view()),
+    path('models/<int:model_id>/train/', ModelTrainView.as_view()),
+    path('models/<int:model_id>/select/', ModelSelectView.as_view()),
+    path('models/<int:model_id>/', ModelDeleteView.as_view()),
+    path('models/<int:model_id>/predict/', ModelPredictView.as_view()),
 ]

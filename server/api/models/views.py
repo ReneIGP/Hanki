@@ -9,6 +9,7 @@ import io
 from ml.train_utils import train_model_from_dataframe
 import numpy as np
 
+# api/models/predict/
 class ModelPredictView(APIView):
     def get(self, request):
         prediction = "it works"
@@ -29,11 +30,13 @@ class ModelPredictView(APIView):
 
         return Response({'prediction': predicted_letter}, status=status.HTTP_200_OK)
 
+# api/models/
 class ModelListView(APIView):
     def get(self, request):
         models = TrainedModel.objects.all().values('id', 'name')
         return Response({'models': list(models)}, status=status.HTTP_200_OK)
 
+# api/models/train/
 class ModelTrainView(APIView):
     parser_classes = [MultiPartParser]
 
@@ -53,19 +56,14 @@ class ModelTrainView(APIView):
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
+# api/models/select/
 class ModelSelectView(APIView):
     def put(self, request, model_id):
         # logic here
         return Response({'message': f'Model {model_id} set as active.'}, status=status.HTTP_200_OK)
 
+# api/models/<int:model_id>/
 class ModelDeleteView(APIView):
     def delete(self, request, model_id):
         TrainedModel.objects.filter(id=model_id).delete()
         return Response({'message': f'Model {model_id} deleted.'}, status=status.HTTP_200_OK)
-
-class ActiveModelPredictView(APIView):
-    def post(self, request):
-        data = request.data.get('data')
-        model, encoder = load_latest_model_and_encoder()
-        # logic here
-        return Response({'prediction': 'result'}, status=status.HTTP_200_OK)
