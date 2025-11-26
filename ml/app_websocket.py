@@ -9,7 +9,7 @@ import json
 
 parser = argparse.ArgumentParser(description="ASL landmark classifier app.")
 parser.add_argument("--models_dir", type=str, default="models", help="Directory containing models (default: models)")
-parser.add_argument("--ws_url", type=str, default="ws://localhost:8000/ws/predict/", help="WebSocket server URL")
+parser.add_argument("--ws_url", type=str, default="ws://localhost:8000/ws/prediction/", help="WebSocket server URL")
 args = parser.parse_args()
 
 models_path = args.models_dir
