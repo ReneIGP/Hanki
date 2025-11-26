@@ -4,6 +4,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { Navigation } from "./components/Navigation";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { Home } from "./pages/Home";
+import { Education } from "./pages/Education";
 import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
 import { NotFound } from "./pages/NotFound";
@@ -26,6 +27,7 @@ function App() {
                             }
                         />
                         <Route path="*" element={<NotFound />} />
+                        <Route path="/learn" element={<Education></Education>} />
                     </Routes>
                 </div>
             </BrowserRouter>
