@@ -1,12 +1,11 @@
 import json
 from channels.generic.websocket import AsyncWebsocketConsumer
 import numpy as np
-import tensorflow as tf
 import os
+from asgiref.sync import sync_to_async
 
-MODEL_PATH = os.path.join(os.path.dirname(__file__), '../../../ml/models/asl_model_26classes_30epochs_2025-11-20_20-14-46.keras')
-model = tf.keras.models.load_model(MODEL_PATH)
-classes = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z']
+from api.prediction.util import load_latest_model_and_encoder
+
 
 class PredictConsumer(AsyncWebsocketConsumer):
     async def connect(self):
@@ -19,9 +18,11 @@ class PredictConsumer(AsyncWebsocketConsumer):
         try:
             data = json.loads(text_data).get('data')
             sample = np.array(data, dtype=np.float32).reshape(1, -1)
-            prediction = model.predict(sample, verbose=0)
+            # TODO: this needs to be cached later
+            model, encoder = await sync_to_async(load_latest_model_and_encoder)()
+            prediction = await sync_to_async(model.predict)(sample, verbose=0)
             class_id = int(np.argmax(prediction))
-            predicted_letter = classes[class_id]
-            await self.send(text_data=json.dumps({'prediction': predicted_letter}))
+            predicted_letter = await sync_to_async(encoder.inverse_transform)([class_id])
+            await self.send(text_data=json.dumps({'prediction': predicted_letter[0]}))
         except Exception as e:
             await self.send(text_data=json.dumps({'error': str(e)}))
