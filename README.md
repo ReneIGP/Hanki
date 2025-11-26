@@ -14,7 +14,9 @@ To run the server:
 daphne dit826.asgi:application
 ```
 
-For the end-point testing see `insomnia/` directory.
+For the socket testing see `/ml/app+websocket.py`
+
+For the end-point testing see `/insomnia/` directory.
 ```zsh
 curl --request GET \
   --url http://127.0.0.1:8000/api/models/ \
