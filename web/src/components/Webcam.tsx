@@ -1,3 +1,8 @@
+// webcam doc: https://www.npmjs.com/package/react-webcam
+// mediapipe doc: https://codepen.io/mediapipe-preview/pen/gOKBGPN
+
+
+
 //import apiClient from "../cfg/api";
 //import { useEffect, useState } from "react";
 import React from "react";
