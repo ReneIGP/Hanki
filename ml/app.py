@@ -76,7 +76,7 @@ while True:
             vectors = []
             for i in range(21):
                 xi, yi, zi = coords[i]
-                for j in range(21):
+                for j in range(i + 1, 21):
                     xj, yj, zj = coords[j]
                     vectors.extend([xj - xi, yj - yi, zj - zi])
             sample = np.array(vectors, dtype=np.float32).reshape(1, -1)

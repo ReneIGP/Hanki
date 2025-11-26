@@ -14,7 +14,7 @@ if not os.path.exists(output_file):
         writer = csv.writer(f)
         header = []
         for i in range(21):
-            for j in range(21):
+            for j in range(i + 1, 21):
                 header.append(f"dx_{i}_{j}")
                 header.append(f"dy_{i}_{j}")
                 header.append(f"dz_{i}_{j}")
@@ -60,7 +60,7 @@ while True:
             vectors = []
             for i in range(21):
                 xi, yi, zi = coords[i]
-                for j in range(21):
+                for j in range(i + 1, 21):
                     xj, yj, zj = coords[j]
                     vectors.extend([xj - xi, yj - yi, zj - zi])
             landmark_vectors = vectors
