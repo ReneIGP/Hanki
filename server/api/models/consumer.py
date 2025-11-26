@@ -4,10 +4,10 @@ import numpy as np
 import os
 from asgiref.sync import sync_to_async
 
-from api.prediction.util import load_latest_model_and_encoder
+from api.models.util import load_latest_model_and_encoder, load_model_and_encoder_by_id
 
 
-class PredictConsumer(AsyncWebsocketConsumer):
+class ModelPredictConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         await self.accept()
 
@@ -16,10 +16,14 @@ class PredictConsumer(AsyncWebsocketConsumer):
 
     async def receive(self, text_data):
         try:
-            data = json.loads(text_data).get('data')
+            data_json = json.loads(text_data)
+            data = data_json.get('data')
+            model_id = data_json.get('model_id')
             sample = np.array(data, dtype=np.float32).reshape(1, -1)
-            # TODO: this needs to be cached later
-            model, encoder = await sync_to_async(load_latest_model_and_encoder)()
+            if model_id is not None:
+                model, encoder = await sync_to_async(load_model_and_encoder_by_id)(model_id)
+            else:
+                model, encoder = await sync_to_async(load_latest_model_and_encoder)()
             prediction = await sync_to_async(model.predict)(sample, verbose=0)
             class_id = int(np.argmax(prediction))
             predicted_letter = await sync_to_async(encoder.inverse_transform)([class_id])

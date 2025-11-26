@@ -51,7 +51,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'rest_framework_simplejwt',
     'channels',
-    'api.prediction'
+    'api.models'
 ]
 
 MIDDLEWARE = [
