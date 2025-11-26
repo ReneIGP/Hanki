@@ -32,7 +32,7 @@ labels_num = label_encoder.fit_transform(labels)
 num_classes = len(set(labels))
 
 X_train, X_test, y_train, y_test = train_test_split(
-    features, labels_num, test_size=test_size, random_state=42, shuffle=True
+    features, labels_num, test_size=test_size, random_state=42, shuffle=True, stratify=labels_num
 )
 # variable to dynamically get the num of features from the data
 input_shape = features.shape[1]
