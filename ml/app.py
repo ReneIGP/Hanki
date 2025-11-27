@@ -73,6 +73,10 @@ while True:
             mp_draw.draw_landmarks(frame, hand_landmarks, mp_hands.HAND_CONNECTIONS)
 
             coords = [(lm.x, lm.y, lm.z) for lm in hand_landmarks.landmark]
+            print("---------------------\n")
+            print(coords)
+            print("---------------------\n")
+
             vectors = []
             for i in range(21):
                 xi, yi, zi = coords[i]
