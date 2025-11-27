@@ -49,7 +49,9 @@ INSTALLED_APPS = [
     'rest_framework',
     'api',
     'corsheaders',
-    'rest_framework_simplejwt'
+    'rest_framework_simplejwt',
+    'channels',
+    'api.models'
 ]
 
 MIDDLEWARE = [
@@ -81,6 +83,7 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'dit826.wsgi.application'
+ASGI_APPLICATION = 'dit826.asgi.application'
 
 
 # Database
