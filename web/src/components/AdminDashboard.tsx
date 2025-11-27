@@ -1,5 +1,15 @@
 import { useState } from "react";
 import "./AdminDashboard.css"; 
+import FileUploader from './FileUploader';
+
+function App() {
+  return (
+    <div>
+      <h1>My File Upload App</h1>
+      <FileUploader apiEndpoint="https://httpbin.org/post" />
+    </div>
+  );
+}
 
 export default function AdminDashboard() {
     const isAdmin = true;
@@ -100,17 +110,10 @@ export default function AdminDashboard() {
                 )}
 
                 {activeTab === "data" && (
-                    <div
-                        style={{
-                            padding: "2rem",
-                            border: "2px dashed #ccc",
-                            textAlign: "center",
-                        }}
-                    >
-                        <p>Upload Area Placeholder</p>
-                        <button>Select Files</button>
-                    </div>
-                )}
+                <div style={{ padding: "2rem" }}>
+                    <FileUploader apiEndpoint="http://localhost:5173/admin/" />
+                </div>
+            )}
             </main>
         </div>
     );
