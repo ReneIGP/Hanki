@@ -5,7 +5,14 @@ import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
 import { useRef, useCallback, useEffect, useState } from "react";
 import Webcam from "react-webcam";
 
-export function WebCam() {
+interface WebCamProps {
+    onLandmarksDetected?: (landmarks: Array<{ x: number, y: number, z: number }>) => void;
+    isActive?: boolean;
+}
+
+export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProps) {
+
+    // video constraints for webcam, will need to be changed to not be static so it works on diff devices
     const VideoConstraints = {
         width: 1280,
         height: 720,
@@ -17,12 +24,9 @@ export function WebCam() {
     const handLandmarker = useRef(undefined);
     const webcamRef = useRef(null);
     const canvasRef = useRef(null);
-    // const [modelLoaded, setModelLoaded] = useState(false);
     const [isTracking, setIsTracking] = useState(false);
     const [error, setError] = useState("");
     const animationFrameRef = useRef(null);
-
-
 
     // function to create the mediapipe instance of handlandmarker
     const createHandLandmarker = useCallback(async () => {
@@ -73,18 +77,28 @@ export function WebCam() {
             lastVideoTime = video.currentTime
             results.current = handLandmarker.current.detectForVideo(video, startTimeMs);
 
-            // log landmarks if hand is detected
-            if (results.current.landmarks) {
-                for (const landmarks of results.current.landmarks) {
-                    console.log(landmarks)
+            // send the landmarks to parent component if callback
+            if (results.current.landmarks && results.current.landmarks.length > 0) {
+
+                // format to correct structure
+                const landmarks = results.current.landmarks[0].map(landmark => ({
+                    x: Number(landmark.x),
+                    y: Number(landmark.y),
+                    z: Number(landmark.z)
+                }));
+
+                // call the callback xdd
+                if (onLandmarksDetected) {
+                    onLandmarksDetected(landmarks);
                 }
+
             }
         }
 
         if (isTracking) {
             animationFrameRef.current = requestAnimationFrame(detectHands);
         }
-    }, [isTracking]);
+    }, [isTracking, onLandmarksDetected]);
 
     // do we want to show users the hand tracking even? i dont think so
     /*const drawLandmarks = (landmarks, ctx) => {
@@ -121,9 +135,18 @@ export function WebCam() {
     };
     */
 
+    // sync tracking of the hand to only be when the webcam is active
+    useEffect(() => {
+        if (isActive && !isTracking && handLandmarker.current) {
+            setIsTracking(true);
+        } else if (!isActive && isTracking) {
+            setIsTracking(false);
+        }
+    }, [isActive]);
+
     // mount tracking
     useEffect(() => {
-        if (isTracking) {
+        if (isTracking && handLandmarker.current) {
             detectHands();
         }
         return () => {
@@ -167,36 +190,6 @@ export function WebCam() {
                 videoConstraints={VideoConstraints}
                 style={{ position: "absolute", top: 0, left: 0 }}
             />
-            {/* Bounding box overlay */}
-            <div
-                style={{
-                    position: "absolute",
-                    top: "50%",
-                    left: "50%",
-                    transform: "translate(-50%, -50%)",
-                    width: "400px",
-                    height: "400px",
-                    border: "3px solid #00FF00",
-                    borderRadius: "10px",
-                    pointerEvents: "none",
-                    boxShadow: "0 0 0 9999px rgba(0, 0, 0, 0.5)"
-                }}
-            >
-                <div style={{
-                    position: "absolute",
-                    top: "-30px",
-                    left: "50%",
-                    transform: "translateX(-50%)",
-                    color: "#00FF00",
-                    fontSize: "16px",
-                    fontWeight: "bold",
-                    backgroundColor: "rgba(0, 0, 0, 0.7)",
-                    padding: "5px 15px",
-                    borderRadius: "5px"
-                }}>
-                    Place hand here
-                </div>
-            </div>
             <canvas
                 ref={canvasRef}
                 width={800}
@@ -220,7 +213,7 @@ export function WebCam() {
                     zIndex: 10
                 }}
             >
-                {isTracking ? "Stop predictions" : "Enable predictions"}
+                {isTracking ? "Stop Hand Tracking" : "Enable Hand Tracking"}
             </button>
         </div>
     );
