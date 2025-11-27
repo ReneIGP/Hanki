@@ -16,12 +16,23 @@ class ModelPredictView(APIView):
         prediction = "it works"
         return Response({'prediction': prediction}, status=status.HTTP_200_OK)
 
+    # TODO: i don't know how it looks in python, but i would create an interface for the data we are sending in-between the client and server
     def post(self, request):
         data = request.data.get('data')
         if data is None:
             return Response({'error': 'No input data provided.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            sample = np.array(data, dtype=np.float32).reshape(1, -1)
+            landmarks = np.array([[lm['x'], lm['y'], lm['z']] for lm in data], dtype=np.float32)
+
+            coords = [(lm[0], lm[1], lm[2]) for lm in landmarks]
+            vectors = []
+            for i in range(21):
+                xi, yi, zi = coords[i]
+                for j in range(21):
+                    xj, yj, zj = coords[j]
+                    vectors.extend([xj - xi, yj - yi, zj - zi])
+            sample = np.array(vectors, dtype=np.float32).reshape(1, -1)
+
             model, encoder = load_latest_model_and_encoder()
             prediction = model.predict(sample, verbose=0)
             class_id = int(np.argmax(prediction))

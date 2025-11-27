@@ -17,9 +17,20 @@ class ModelPredictConsumer(AsyncWebsocketConsumer):
     async def receive(self, text_data):
         try:
             data_json = json.loads(text_data)
-            data = data_json.get('data')
+            landmarks = data_json.get('data')
             model_id = data_json.get('model_id')
-            sample = np.array(data, dtype=np.float32).reshape(1, -1)
+
+            landmarks_arr = np.array([[lm['x'], lm['y'], lm['z']] for lm in landmarks], dtype=np.float32)
+
+            coords = [(lm[0], lm[1], lm[2]) for lm in landmarks_arr]
+            vectors = []
+            for i in range(21):
+                xi, yi, zi = coords[i]
+                for j in range(21):
+                    xj, yj, zj = coords[j]
+                    vectors.extend([xj - xi, yj - yi, zj - zi])
+            sample = np.array(vectors, dtype=np.float32).reshape(1, -1)
+
             if model_id is not None:
                 model, encoder = await sync_to_async(load_model_and_encoder_by_id)(model_id)
             else:
