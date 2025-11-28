@@ -2,10 +2,10 @@ import React, { useState, useRef } from 'react';
 import './FileUploader.css';
 
 interface FileUploaderProps {
-  apiEndpoint: string; 
+  onUpload: (file: File) => Promise<void>;
 }
 
-const FileUploader: React.FC<FileUploaderProps> = ({ apiEndpoint }) => {
+const FileUploader: React.FC<FileUploaderProps> = ({ onUpload }) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false); 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -44,24 +44,13 @@ const FileUploader: React.FC<FileUploaderProps> = ({ apiEndpoint }) => {
   const handleUpload = async () => {
     if (!selectedFile) return;
 
-    const formData = new FormData();
-    formData.append('uploaded_file', selectedFile);
-
     try {
-      const response = await fetch(apiEndpoint, {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (response.ok) {
-        alert("Upload Successful!");
-        setSelectedFile(null); 
-      } else {
-        alert("Upload Failed");
-      }
+      await onUpload(selectedFile);
+      alert("Upload Successful!");
+      setSelectedFile(null);
     } catch (error) {
       console.error("Error:", error);
-      alert("Error uploading file.");
+      alert((error as any)?.message || "Error uploading file.");
     }
   };
 

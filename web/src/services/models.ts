@@ -18,3 +18,14 @@ export async function activateModel(id: number): Promise<any> {
     const response = await apiClient.put(`/api/models/${id}/select/`);
     return response.data;
 }
+
+export async function trainModel(file: File, epochs: number = 10): Promise<any> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('epochs', String(epochs));
+
+    const response = await apiClient.post(`/api/models/train/`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+}

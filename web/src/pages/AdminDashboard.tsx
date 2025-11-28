@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import "../components/AdminDashboard.css";
 import FileUploader from '../components/FileUploader';
 import ModelPerformanceMetrics from '../components/ModelPerformanceMetrics';
-import { getModels, type TrainedModel, activateModel } from "../services/models";
+import { getModels, type TrainedModel, activateModel, trainModel } from "../services/models";
 
  
 export default function AdminDashboard() {
@@ -18,10 +18,10 @@ export default function AdminDashboard() {
     const [showConfirmation, setShowConfirmation] = useState(false);
     const [selectedModelId, setSelectedModelId] = useState<number | null>(null);
 
-    /*const overviewCards = [
+    const overviewCards = [
         { label: "Active Sessions", value: 12 },
         { label: "Models Deployed", value: models.length },
-    ];*/
+    ];
 
     useEffect(() => {
         const fetchModels = async () => {
@@ -88,6 +88,16 @@ export default function AdminDashboard() {
         const found = models.find(m => m.id === activeModelId);
         return found?.name ?? "—";
     }, [models, activeModelId]);
+
+    const handleTrainModel = async (file: File) => {
+        try {
+            await trainModel(file);
+            alert("Training started. Redirecting to Model Control to view updates...");
+            setActiveTab("model Control");
+        } catch (e: any) {
+            alert(e?.message || "Failed to start training");
+        }
+    };
 
     return (
         <div className="admin-container">
@@ -199,7 +209,7 @@ export default function AdminDashboard() {
 
                 {activeTab === "data Control" && (
                     <div className="data-tab">
-                        <FileUploader apiEndpoint="http://localhost:5173/admin/" />
+                        <FileUploader onUpload={handleTrainModel} />
                     </div>
                 )}
             </main>
