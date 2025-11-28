@@ -16,5 +16,6 @@ def load_latest_model_and_encoder():
             encoder = pickle.load(f)
     return model, encoder
 
+# TODO: add this
 def load_model_and_encoder_by_id():
     print("hello i am mister frog")

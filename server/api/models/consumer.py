@@ -15,6 +15,7 @@ class ModelPredictConsumer(AsyncWebsocketConsumer):
         pass
 
     async def receive(self, text_data):
+        # TODO: the logic could be cut out, the same logic is also on the endpoint
         try:
             data_json = json.loads(text_data)
             landmarks = data_json.get('data')
