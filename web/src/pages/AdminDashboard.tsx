@@ -86,16 +86,10 @@ export default function AdminDashboard() {
                             <strong>Current Active Model:</strong> {activeModel}
                         </div>
 
-                        <ModelPerformanceMetrics />
-                        
-                        <div className="overview-cards">
-                            {overviewCards.map((c, i) => (
-                                <div key={i} className="overview-card">
-                                    <div className="card-label">{c.label}</div>
-                                    <div className="card-value">{c.value}</div>
-                                </div>
-                            ))}
-                        </div>
+                        <ModelPerformanceMetrics 
+                            activeSessions={12} 
+                            modelsDeployed={modelRows.length} 
+                        />
                     </div>
                 )}
 

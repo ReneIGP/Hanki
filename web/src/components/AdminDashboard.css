@@ -1,13 +1,13 @@
-/*currently cant full screen due to strict size in app.css and index.css? */
 .admin-container {
     display: flex;
-    min-height: 80vh;
-    border: 1px solid #ccc;
-    border-radius: 8px;
+    height: calc(100vh - 64px);
+    width: 100%;
+    border: none;
+    border-radius: 0;
     overflow: hidden;
     position: relative;
-    background: #ffffff ;
-    color: #000000 ;
+    background: #ffffff;
+    color: #000000;
 }
  
 /*--------------------------------------------------------------------------------------------------------------------------------*/

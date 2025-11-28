@@ -4,8 +4,13 @@ import './ModelPerformanceMetrics.css';
 interface MetricCardProps {
   label: string;
   value: string | number;
-  trend?: 'up' | 'down' | 'neutral';
+  trend?: 'up' | 'down' | 'neutral' | null; 
   trendValue?: string;
+}
+
+interface MainProps {
+  activeSessions: number;
+  modelsDeployed: number;
 }
 /*--------------------------------------------------------------------------------------------------------------------------------*/
 const MetricCard: React.FC<MetricCardProps> = ({ label, value, trend, trendValue }) => {
@@ -39,7 +44,7 @@ const MetricCard: React.FC<MetricCardProps> = ({ label, value, trend, trendValue
 
 /*--------------------------------------------------------------------------------------------------------------------------------*/
 //mock data
-export default function ModelPerformanceMetrics() {
+export default function ModelPerformanceMetrics({ activeSessions, modelsDeployed }: MainProps) {
   const metrics = [
     {
       label: 'Current Accuracy',
@@ -64,6 +69,18 @@ export default function ModelPerformanceMetrics() {
       value: '124ms',
       trend: 'neutral' as const,
       trendValue: 'stable'
+    },
+    {
+      label: 'Active Sessions',
+      value: activeSessions,
+      trend: null,
+      trendValue: ''
+    },
+    {
+      label: 'Models Deployed',
+      value: modelsDeployed,
+      trend: null,
+      trendValue: ''
     }
   ];
 /*--------------------------------------------------------------------------------------------------------------------------------*/
