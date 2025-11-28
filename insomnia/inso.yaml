@@ -1,0 +1,442 @@
+type: collection.insomnia.rest/5.0
+schema_version: "5.1"
+name: reqs
+meta:
+  id: wrk_689d5ced620b4653a6a70e9c7c1cdac2
+  created: 1764169254377
+  modified: 1764169254377
+  description: ""
+collection:
+  - url: http://127.0.0.1:8000/api/models/
+    name: List All Models
+    meta:
+      id: req_64abdb9763734927b2fc0314532f382a
+      created: 1764169265257
+      modified: 1764197373607
+      isPrivate: false
+      description: ""
+      sortKey: -1764180768184
+    method: GET
+    headers:
+      - name: User-Agent
+        value: insomnia/12.1.0
+        description: ""
+        disabled: false
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://127.0.0.1:8000/api/models/predict/
+    name: Get Model Prediction
+    meta:
+      id: req_9b4a706631b74f00aad84f6762924a75
+      created: 1764171414630
+      modified: 1764242386780
+      isPrivate: false
+      description: ""
+      sortKey: -1764171414630
+    method: POST
+    body:
+      mimeType: application/json
+      text: |-
+        {
+            "data": [
+                {
+                    "x": 0.3148026168346405,
+                    "y": 0.8218488097190857,
+                    "z": -2.343974472296395e-7
+                },
+                {
+                    "x": 0.3546263873577118,
+                    "y": 0.790989339351654,
+                    "z": -0.015375488437712193
+                },
+                {
+                    "x": 0.38874560594558716,
+                    "y": 0.734355628490448,
+                    "z": -0.023851122707128525
+                },
+                {
+                    "x": 0.41270026564598083,
+                    "y": 0.6845273375511169,
+                    "z": -0.032851994037628174
+                },
+                {
+                    "x": 0.4353906214237213,
+                    "y": 0.6543405055999756,
+                    "z": -0.03970509022474289
+                },
+                {
+                    "x": 0.366231232881546,
+                    "y": 0.6421576142311096,
+                    "z": -0.0051032365299761295
+                },
+                {
+                    "x": 0.36873918771743774,
+                    "y": 0.5843830108642578,
+                    "z": -0.028496703132987022
+                },
+                {
+                    "x": 0.36399704217910767,
+                    "y": 0.630946934223175,
+                    "z": -0.04284440353512764
+                },
+                {
+                    "x": 0.3619415760040283,
+                    "y": 0.6728865504264832,
+                    "z": -0.04822864010930061
+                },
+                {
+                    "x": 0.3396367132663727,
+                    "y": 0.6397688984870911,
+                    "z": -0.006208673119544983
+                },
+                {
+                    "x": 0.3408595621585846,
+                    "y": 0.5779582262039185,
+                    "z": -0.029129011556506157
+                },
+                {
+                    "x": 0.33937451243400574,
+                    "y": 0.6361209154129028,
+                    "z": -0.036236971616744995
+                },
+                {
+                    "x": 0.34090474247932434,
+                    "y": 0.6773643493652344,
+                    "z": -0.0351715125143528
+                },
+                {
+                    "x": 0.31392088532447815,
+                    "y": 0.6497759222984314,
+                    "z": -0.011073356494307518
+                },
+                {
+                    "x": 0.3141250014305115,
+                    "y": 0.6028759479522705,
+                    "z": -0.033432189375162125
+                },
+                {
+                    "x": 0.31766268610954285,
+                    "y": 0.6590343117713928,
+                    "z": -0.029718443751335144
+                },
+                {
+                    "x": 0.32152462005615234,
+                    "y": 0.6976891756057739,
+                    "z": -0.02065476030111313
+                },
+                {
+                    "x": 0.28925734758377075,
+                    "y": 0.6685017943382263,
+                    "z": -0.017291560769081116
+                },
+                {
+                    "x": 0.2887320816516876,
+                    "y": 0.6286020278930664,
+                    "z": -0.030569734051823616
+                },
+                {
+                    "x": 0.2945915162563324,
+                    "y": 0.6699759364128113,
+                    "z": -0.024742931127548218
+                },
+                {
+                    "x": 0.29898643493652344,
+                    "y": 0.7024774551391602,
+                    "z": -0.01598476432263851
+                }
+            ]
+        }
+    headers:
+      - name: Content-Type
+        value: application/json
+      - name: User-Agent
+        value: insomnia/12.1.0
+        description: ""
+        disabled: false
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://127.0.0.1:8000/api/models/train/
+    name: Train New Model
+    meta:
+      id: req_20acda1d4a8d4dbfb91afd3c5137c4ee
+      created: 1764180768084
+      modified: 1764242323642
+      isPrivate: false
+      description: ""
+      sortKey: -1764180768084
+    method: POST
+    body:
+      mimeType: multipart/form-data
+      params:
+        - name: file
+          value: ""
+          description: ""
+          disabled: false
+          fileName: /Users/kamil/Developer/uni/team7/ml/landmarks.csv
+          type: file
+    headers:
+      - name: Content-Type
+        value: multipart/form-data
+      - name: User-Agent
+        value: insomnia/12.1.0
+        description: ""
+        disabled: false
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://127.0.0.1:8000/api/models/4/
+    name: Delete Model
+    meta:
+      id: req_4dc6f84ec6ab4a818e737cd5a623cdfd
+      created: 1764198199201
+      modified: 1764198749796
+      isPrivate: false
+      description: ""
+      sortKey: -1764171414530
+    method: DELETE
+    headers:
+      - name: User-Agent
+        value: insomnia/12.1.0
+        description: ""
+        disabled: false
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://127.0.0.1:8000/api/models/predict/
+    name: Get Model Prediction 2
+    meta:
+      id: req_8d6bf0c798694ea49967d1544cb5a93a
+      created: 1764242389921
+      modified: 1764242825689
+      isPrivate: false
+      description: ""
+      sortKey: -1764171414580
+    method: POST
+    body:
+      mimeType: application/json
+      text: |-
+        {
+            "data": [
+                {
+                    "x": 0.38007161021232605,
+                    "y": 0.7824192047119141,
+                    "z": 4.0392185951532156e-7
+                },
+                {
+                    "x": 0.4236997365951538,
+                    "y": 0.7472754716873169,
+                    "z": -0.026885122060775757
+                },
+                {
+                    "x": 0.4603666067123413,
+                    "y": 0.6944657564163208,
+                    "z": -0.04226352646946907
+                },
+                {
+                    "x": 0.49310022592544556,
+                    "y": 0.6520506739616394,
+                    "z": -0.05597582831978798
+                },
+                {
+                    "x": 0.5247635245323181,
+                    "y": 0.6316404342651367,
+                    "z": -0.06975077837705612
+                },
+                {
+                    "x": 0.41524791717529297,
+                    "y": 0.5701467990875244,
+                    "z": -0.02735697664320469
+                },
+                {
+                    "x": 0.4258403480052948,
+                    "y": 0.48764628171920776,
+                    "z": -0.044178131967782974
+                },
+                {
+                    "x": 0.43022581934928894,
+                    "y": 0.4351261258125305,
+                    "z": -0.057854168117046356
+                },
+                {
+                    "x": 0.432050496339798,
+                    "y": 0.3877669870853424,
+                    "z": -0.0680234357714653
+                },
+                {
+                    "x": 0.3826029300689697,
+                    "y": 0.5614246129989624,
+                    "z": -0.026974687352776527
+                },
+                {
+                    "x": 0.3812173008918762,
+                    "y": 0.4664733409881592,
+                    "z": -0.04082857817411423
+                },
+                {
+                    "x": 0.3771599531173706,
+                    "y": 0.40792644023895264,
+                    "z": -0.05214042589068413
+                },
+                {
+                    "x": 0.3715522587299347,
+                    "y": 0.357827752828598,
+                    "z": -0.060874756425619125
+                },
+                {
+                    "x": 0.35382670164108276,
+                    "y": 0.5767039060592651,
+                    "z": -0.02950165420770645
+                },
+                {
+                    "x": 0.34350350499153137,
+                    "y": 0.49249422550201416,
+                    "z": -0.043448224663734436
+                },
+                {
+                    "x": 0.3358205556869507,
+                    "y": 0.4403449296951294,
+                    "z": -0.05357298254966736
+                },
+                {
+                    "x": 0.32906147837638855,
+                    "y": 0.39354342222213745,
+                    "z": -0.06071006506681442
+                },
+                {
+                    "x": 0.32816842198371887,
+                    "y": 0.6107865571975708,
+                    "z": -0.03473127633333206
+                },
+                {
+                    "x": 0.305167019367218,
+                    "y": 0.5551067590713501,
+                    "z": -0.04766678065061569
+                },
+                {
+                    "x": 0.29052242636680603,
+                    "y": 0.5172635912895203,
+                    "z": -0.05378541350364685
+                },
+                {
+                    "x": 0.27853676676750183,
+                    "y": 0.47829458117485046,
+                    "z": -0.05771850794553757
+                }
+            ]
+        }
+    headers:
+      - name: Content-Type
+        value: application/json
+      - name: User-Agent
+        value: insomnia/12.1.0
+        description: ""
+        disabled: false
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:8000/api/models/5/select/
+    name: Set Active Model
+    meta:
+      id: req_f6a7bfccc40a4313b8b84405bdd8b696
+      created: 1764341462295
+      modified: 1764342847730
+      isPrivate: false
+      description: ""
+      sortKey: -1764341462295
+    method: PUT
+    body:
+      mimeType: application/json
+      text: ""
+    headers:
+      - name: Content-Type
+        value: application/json
+      - name: User-Agent
+        value: insomnia/12.1.0
+        description: ""
+        disabled: false
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: ws://localhost:8000/ws/models/
+    name: Socket Connection
+    meta:
+      id: ws-req_2b01a29b6cf94e65bf7f9149598692af
+      created: 1764175207341
+      modified: 1764197343799
+      description: ""
+      sortKey: -1764175207341
+    settings:
+      encodeUrl: true
+      cookies:
+        store: true
+        send: true
+      followRedirects: global
+    headers:
+      - name: User-Agent
+        value: insomnia/12.1.0
+        description: ""
+        disabled: false
+  - url: ws://localhost:8000/ws/models/
+    name: Socket Connection 2
+    meta:
+      id: ws-req_ecf720f7ecf74f76b99b79d95664a83d
+      created: 1764242382543
+      modified: 1764242382543
+      description: ""
+      sortKey: -1764175207291
+    settings:
+      encodeUrl: true
+      cookies:
+        store: true
+        send: true
+      followRedirects: global
+    headers:
+      - name: User-Agent
+        value: insomnia/12.1.0
+        description: ""
+        disabled: false
+cookieJar:
+  name: Default Jar
+  meta:
+    id: jar_afae7bbc8808bcc5e94ea510a4f532bff72e4de6
+    created: 1764169254412
+    modified: 1764169254412
+environments:
+  name: Base Environment
+  meta:
+    id: env_afae7bbc8808bcc5e94ea510a4f532bff72e4de6
+    created: 1764169254411
+    modified: 1764169254411
+    isPrivate: false
