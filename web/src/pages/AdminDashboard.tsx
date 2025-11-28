@@ -1,8 +1,9 @@
 import { useState } from "react";
 import "../components/AdminDashboard.css";
 import FileUploader from '../components/FileUploader';
+import ModelPerformanceMetrics from '../components/ModelPerformanceMetrics';
 
-
+ 
 export default function AdminDashboard() {
     const isAdmin = true;
 
@@ -84,6 +85,9 @@ export default function AdminDashboard() {
                         <div className="active-model-banner">
                             <strong>Current Active Model:</strong> {activeModel}
                         </div>
+
+                        <ModelPerformanceMetrics />
+                        
                         <div className="overview-cards">
                             {overviewCards.map((c, i) => (
                                 <div key={i} className="overview-card">

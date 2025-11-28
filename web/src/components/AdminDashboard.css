@@ -1,3 +1,4 @@
+/*currently cant full screen due to strict size in app.css and index.css? */
 .admin-container {
     display: flex;
     min-height: 80vh;
@@ -8,7 +9,7 @@
     background: #ffffff ;
     color: #000000 ;
 }
-
+ 
 /*--------------------------------------------------------------------------------------------------------------------------------*/
 .admin-sidebar {
     width: 200px;
@@ -45,6 +46,7 @@
 .admin-main {
     flex: 1;
     padding: 2rem;
+    overflow-y: auto;
 }
 
 .page-title {
