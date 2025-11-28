@@ -13,3 +13,8 @@ export async function getModels(): Promise<TrainedModel[]> {
     const response = await apiClient.get<GetModelsResponse>("/api/models/");
     return response.data.models;
 }
+
+export async function activateModel(id: number): Promise<any> {
+    const response = await apiClient.put(`/api/models/${id}/select/`);
+    return response.data;
+}

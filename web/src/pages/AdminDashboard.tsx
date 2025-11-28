@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import "../components/AdminDashboard.css";
 import FileUploader from '../components/FileUploader';
 import ModelPerformanceMetrics from '../components/ModelPerformanceMetrics';
-import { getModels, type TrainedModel } from "../services/models";
+import { getModels, type TrainedModel, activateModel } from "../services/models";
 
  
 export default function AdminDashboard() {
@@ -11,12 +11,12 @@ export default function AdminDashboard() {
     const [activeTab, setActiveTab] = useState("overview");
 
     const [models, setModels] = useState<TrainedModel[]>([]);
-    const [activeModel, setActiveModel] = useState<string>("");
+    const [activeModelId, setActiveModelId] = useState<number | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     const [showConfirmation, setShowConfirmation] = useState(false);
-    const [selectedModel, setSelectedModel] = useState<string | null>(null);
+    const [selectedModelId, setSelectedModelId] = useState<number | null>(null);
 
     /*const overviewCards = [
         { label: "Active Sessions", value: 12 },
@@ -30,8 +30,8 @@ export default function AdminDashboard() {
             try {
                 const data = await getModels();
                 setModels(data);
-                if (data.length > 0 && !activeModel) {
-                    setActiveModel(data[0].name);
+                if (data.length > 0 && activeModelId == null) {
+                    setActiveModelId(data[0].id);
                 }
             } catch (e: any) {
                 setError(e?.message || "Failed to load models");
@@ -47,6 +47,7 @@ export default function AdminDashboard() {
 
     const tableRows = useMemo(() => {
         return models.map((m) => ({
+            id: m.id,
             name: m.name,
             version: "—",
             status: "Unknown",
@@ -54,29 +55,39 @@ export default function AdminDashboard() {
         }));
     }, [models]);
 
-    const handleModelClick = (modelName: string) => {
-        if (modelName && modelName !== activeModel) {
-            setSelectedModel(modelName);
+    const handleModelClick = (modelId: number) => {
+        if (modelId && modelId !== activeModelId) {
+            setSelectedModelId(modelId);
             setShowConfirmation(true);
         }
     };
 
-    const confirmModelSwitch = () => {
-        if (selectedModel) {
-            setActiveModel(selectedModel);
+    const confirmModelSwitch = async () => {
+        if (selectedModelId == null) return;
+        try {
+            await activateModel(selectedModelId);
+            setActiveModelId(selectedModelId);
+            alert("Active model updated successfully.");
+            setShowConfirmation(false);
+            setSelectedModelId(null);
+        } catch (e: any) {
+            setError(e?.message || "Failed to activate model");
         }
-        setShowConfirmation(false);
-        setSelectedModel(null);
     };
 
     const cancelModelSwitch = () => {
         setShowConfirmation(false);
-        setSelectedModel(null);
+        setSelectedModelId(null);
     };
 
     if (!isAdmin) {
         return <div className="access-denied">Access Denied</div>;
     }
+
+    const activeModelName = useMemo(() => {
+        const found = models.find(m => m.id === activeModelId);
+        return found?.name ?? "—";
+    }, [models, activeModelId]);
 
     return (
         <div className="admin-container">
@@ -85,8 +96,8 @@ export default function AdminDashboard() {
                     <div className="modal-content">
                         <h3 className="modal-title">Confirm Model Switch</h3>
                         <p className="modal-text">
-                            Are you sure you want to switch from <strong>{activeModel}</strong> to{" "}
-                            <strong>{selectedModel}</strong>?
+                            Are you sure you want to switch from <strong>{activeModelName}</strong> to{" "}
+                            <strong>{models.find(m => m.id === selectedModelId)?.name ?? "—"}</strong>?
                         </p>
                         <div className="modal-buttons">
                             <button onClick={cancelModelSwitch} className="btn-cancel">
@@ -115,7 +126,7 @@ export default function AdminDashboard() {
                 {activeTab === "overview" && (
                     <div>
                         <div className="active-model-banner">
-                            <strong>Current Active Model:</strong> {activeModel || "—"}
+                            <strong>Current Active Model:</strong> {activeModelName}
                         </div>
 
                         <ModelPerformanceMetrics 
@@ -128,7 +139,7 @@ export default function AdminDashboard() {
                 {activeTab === "model Control" && ( 
                     <div>
                         <div className="active-model-banner">
-                            <strong>Current Active Model:</strong> {activeModel || "—"}
+                            <strong>Current Active Model:</strong> {activeModelName}
                         </div>
 
                         {loading && (
@@ -154,12 +165,12 @@ export default function AdminDashboard() {
                                         {tableRows.map((r, i) => (
                                             <tr
                                                 key={i}
-                                                onClick={() => handleModelClick(r.name)}
-                                                className={`model-row ${activeModel === r.name ? 'active' : ''}`}
+                                                onClick={() => handleModelClick(r.id)}
+                                                className={`model-row ${activeModelId === r.id ? 'active' : ''}`}
                                             >
                                                 <td>
                                                     {r.name}
-                                                    {activeModel === r.name && (
+                                                    {activeModelId === r.id && (
                                                         <span className="active-badge">✓ Active</span>
                                                     )}
                                                 </td>
