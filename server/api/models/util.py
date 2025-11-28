@@ -1,6 +1,7 @@
 import tempfile
 import pickle
 import tensorflow as tf
+import numpy as np
 
 def load_latest_model_and_encoder():
     from .models import TrainedModel
@@ -19,3 +20,29 @@ def load_latest_model_and_encoder():
 # TODO: add this
 def load_model_and_encoder_by_id():
     print("hello i am mister frog")
+
+
+def prep_data_for_model(landmarks):
+    points = []
+    for lm in landmarks:
+        points.append([lm['x'], lm['y'], lm['z']])
+    points = np.array(points, dtype=np.float32)
+
+    coords = []
+    for point in points:
+        coords.append((point[0], point[1], point[2]))
+
+    diffs = []
+    for i in range(21):
+        xi, yi, zi = coords[i]
+        for j in range(21):
+            xj, yj, zj = coords[j]
+            dx = xj - xi
+            dy = yj - yi
+            dz = zj - zi
+            diffs.append(dx)
+            diffs.append(dy)
+            diffs.append(dz)
+
+    sample = np.array(diffs, dtype=np.float32).reshape(1, -1)
+    return sample

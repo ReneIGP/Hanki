@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser
 from .models import TrainedModel
-from api.models.util import load_model_and_encoder_by_id, load_latest_model_and_encoder
+from api.models.util import load_model_and_encoder_by_id, load_latest_model_and_encoder, prep_data_for_model
 import pandas as pd
 import io
 from ml.train_utils import train_model_from_dataframe
@@ -18,20 +18,11 @@ class ModelPredictView(APIView):
 
     # TODO: i don't know how it looks in python, but i would create an interface for the data we are sending in-between the client and server
     def post(self, request):
-        data = request.data.get('data')
-        if data is None:
+        landmarks = request.data.get('data')
+        if landmarks is None:
             return Response({'error': 'No input data provided.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            landmarks = np.array([[lm['x'], lm['y'], lm['z']] for lm in data], dtype=np.float32)
-
-            coords = [(lm[0], lm[1], lm[2]) for lm in landmarks]
-            vectors = []
-            for i in range(21):
-                xi, yi, zi = coords[i]
-                for j in range(21):
-                    xj, yj, zj = coords[j]
-                    vectors.extend([xj - xi, yj - yi, zj - zi])
-            sample = np.array(vectors, dtype=np.float32).reshape(1, -1)
+            sample = prep_data_for_model(landmarks)
 
             model, encoder = load_latest_model_and_encoder()
             prediction = model.predict(sample, verbose=0)
