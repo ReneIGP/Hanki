@@ -29,3 +29,7 @@ export async function trainModel(file: File, epochs: number = 10): Promise<any> 
     });
     return response.data;
 }
+export async function deleteModel(id: number): Promise<any> {
+    const response = await apiClient.delete(`/api/models/${id}/`);
+    return response.data;
+}

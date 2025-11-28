@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import "../components/AdminDashboard.css";
 import FileUploader from '../components/FileUploader';
 import ModelPerformanceMetrics from '../components/ModelPerformanceMetrics';
-import { getModels, type TrainedModel, activateModel, trainModel } from "../services/models";
+import { getModels, type TrainedModel, activateModel, trainModel, deleteModel } from "../services/models";
 
  
 export default function AdminDashboard() {
@@ -78,6 +78,22 @@ export default function AdminDashboard() {
     const cancelModelSwitch = () => {
         setShowConfirmation(false);
         setSelectedModelId(null);
+    };
+
+    const handleDeleteModel = async (e: React.MouseEvent, modelId: number) => {
+        e.stopPropagation();
+        const confirmed = window.confirm("Are you sure you want to delete this model?");
+        if (!confirmed) return;
+        try {
+            await deleteModel(modelId);
+            setModels(prev => prev.filter(m => m.id !== modelId));
+            if (activeModelId === modelId) {
+                setActiveModelId(null);
+            }
+            alert("Model deleted successfully.");
+        } catch (err: any) {
+            alert(err?.message || "Failed to delete model");
+        }
     };
 
     if (!isAdmin) {
@@ -169,6 +185,7 @@ export default function AdminDashboard() {
                                             <th>Version</th>
                                             <th>Status</th>
                                             <th>Accuracy</th>
+                                            <th>Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -187,6 +204,20 @@ export default function AdminDashboard() {
                                                 <td>{r.version}</td>
                                                 <td>{r.status}</td>
                                                 <td>{r.accuracy}</td>
+                                                <td>
+                                                    <button
+                                                        onClick={(e) => handleDeleteModel(e, r.id)}
+                                                        style={{
+                                                            color: 'red',
+                                                            background: 'transparent',
+                                                            border: 'none',
+                                                            cursor: 'pointer'
+                                                        }}
+                                                        title="Delete model"
+                                                    >
+                                                        Delete
+                                                    </button>
+                                                </td>
                                             </tr>
                                         ))}
 
