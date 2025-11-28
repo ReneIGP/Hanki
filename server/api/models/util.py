@@ -3,9 +3,9 @@ import pickle
 import tensorflow as tf
 import numpy as np
 
-def load_latest_model_and_encoder():
-    from .models import TrainedModel
-    obj = TrainedModel.objects.latest('created_at')
+def load_model_and_encoder_from_obj(obj):
+    if obj is None:
+        raise Exception("Model object not found.")
     with tempfile.NamedTemporaryFile(suffix='.keras') as tmp_model, \
          tempfile.NamedTemporaryFile(suffix='.pkl') as tmp_encoder:
         tmp_model.write(obj.model_file)
@@ -17,10 +17,26 @@ def load_latest_model_and_encoder():
             encoder = pickle.load(f)
     return model, encoder
 
-# TODO: add this
-def load_model_and_encoder_by_id():
-    print("hello i am mister frog")
+def load_latest_model_and_encoder():
+    from .models import TrainedModel
+    obj = TrainedModel.objects.filter(is_active=True).first()
+    if obj is None:
+        raise Exception("No active model found.")
+    return load_model_and_encoder_from_obj(obj)
 
+def load_active_model_and_encoder():
+    from .models import TrainedModel
+    obj = TrainedModel.objects.filter(is_active=True).first()
+    if obj is None:
+        raise Exception("No active model found.")
+    return load_model_and_encoder_from_obj(obj)
+
+def load_model_and_encoder_by_id(model_id):
+    from .models import TrainedModel
+    obj = TrainedModel.objects.filter(id=model_id).first()
+    if obj is None:
+        raise Exception(f"Model with id {model_id} not found.")
+    return load_model_and_encoder_from_obj(obj)
 
 def prep_data_for_model(landmarks):
     points = []
