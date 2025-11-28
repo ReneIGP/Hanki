@@ -65,11 +65,18 @@ class ModelTrainView(APIView):
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-# api/models/select/
+# api/models/<int:model_id>/select/
 class ModelSelectView(APIView):
     def put(self, request, model_id):
-        # TODO: add logic here, then change the behaviour of the ModelPredictView!!!
-        return Response({'message': f'Model {model_id} set as active.'}, status=status.HTTP_200_OK)
+        try:
+            TrainedModel.objects.update(is_active=False)
+            updated = TrainedModel.objects.filter(id=model_id).update(is_active=True)
+            if updated == 0:
+                return Response({'error': 'Model not found.'}, status=status.HTTP_404_NOT_FOUND)
+            else:
+                return Response({'message': f'Model {model_id} set as active.'}, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 # api/models/<int:model_id>/
 class ModelDeleteView(APIView):
