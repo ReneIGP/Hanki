@@ -132,7 +132,7 @@ export function Education() {
 
     // on spacebar press make the request
     useEffect(() => {
-        const handleKeyPress = (event) => {
+        const handleKeyPress = (event: any) => {
             if (event.code === 'Space' && isLearning && showWebcam) {
                 // prevent accidental scroll
                 event.preventDefault();

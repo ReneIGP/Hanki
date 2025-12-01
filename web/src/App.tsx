@@ -26,8 +26,15 @@ function App() {
                                 </ProtectedRoute>
                             }
                         />
+                        <Route 
+                            path="/learn" 
+                            element={
+                                <ProtectedRoute>
+                                    <Education />
+                                </ProtectedRoute>
+                            } 
+                        />
                         <Route path="*" element={<NotFound />} />
-                        <Route path="/learn" element={<Education></Education>} />
                     </Routes>
                 </div>
             </BrowserRouter>

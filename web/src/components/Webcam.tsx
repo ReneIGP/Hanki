@@ -6,7 +6,7 @@ import { useRef, useCallback, useEffect, useState } from "react";
 import Webcam from "react-webcam";
 
 interface WebCamProperties {
-    onLandmarksDetected?: (landmarks: Array<{ x: number, y: number, z: number }>) => void;
+    onLandmarksDetected?: (landmarks: Array<{ x: number, y: number, z: number }> | null) => void;
     isActive?: boolean;
 }
 
