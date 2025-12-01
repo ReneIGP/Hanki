@@ -21,8 +21,13 @@ export function Education() {
     const currentLandmarks = useRef(null);
 
 
-    const handleLandmarksDetected = useCallback((landmarks) => {
-        // store the current landmarks
+    const handleLandmarksDetected = useCallback((landmarks: any) => {
+        // try to store the current landmarks and error handling in case they are null
+        // set to null and display error message if try to make a prediction with no hands
+        if(!landmarks){
+            currentLandmarks.current = null;
+            return;
+        }
         currentLandmarks.current = landmarks;
     }, []);
 
@@ -54,9 +59,15 @@ export function Education() {
 
     const makePredictionRequest = useCallback(async () => {
 
-        if (!currentLandmarks.current || isProcessing) {
-            console.log('No landmarks available or already processing');
+        if (!currentLandmarks.current) {
+            console.error('No landmarks available.');
+            window.alert("Your hand is not in the camera frame or is not being recognized!");
             return;
+        }
+
+        if(isProcessing) {
+            console.error('Already processing a request.');
+            window.alert("Already processing a prediction!");
         }
 
         try {
