@@ -229,16 +229,15 @@ collection:
     meta:
       id: req_8d6bf0c798694ea49967d1544cb5a93a
       created: 1764242389921
-      modified: 1764242547215
+      modified: 1764242825689
       isPrivate: false
       description: ""
       sortKey: -1764171414580
     method: POST
     body:
       mimeType: application/json
-      text: |2
-        
-            {
+      text: |-
+        {
             "data": [
                 {
                     "x": 0.38007161021232605,
@@ -347,6 +346,34 @@ collection:
                 }
             ]
         }
+    headers:
+      - name: Content-Type
+        value: application/json
+      - name: User-Agent
+        value: insomnia/12.1.0
+        description: ""
+        disabled: false
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:8000/api/models/5/select/
+    name: Set Active Model
+    meta:
+      id: req_f6a7bfccc40a4313b8b84405bdd8b696
+      created: 1764341462295
+      modified: 1764342847730
+      isPrivate: false
+      description: ""
+      sortKey: -1764341462295
+    method: PUT
+    body:
+      mimeType: application/json
+      text: ""
     headers:
       - name: Content-Type
         value: application/json

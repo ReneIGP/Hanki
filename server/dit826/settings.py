@@ -51,7 +51,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'rest_framework_simplejwt',
     'channels',
-    'api.models'
+    'api.models' # TODO: the server should work without this, check why it crashes
 ]
 
 MIDDLEWARE = [

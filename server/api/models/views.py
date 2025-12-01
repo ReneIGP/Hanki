@@ -3,13 +3,14 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser
 from .models import TrainedModel
-from api.models.util import load_model_and_encoder_by_id, load_latest_model_and_encoder
+from api.models.util import load_model_and_encoder_by_id, load_latest_model_and_encoder, prep_data_for_model
 import pandas as pd
 import io
 from ml.train_utils import train_model_from_dataframe
 import numpy as np
 from datetime import datetime
 
+# TODO: rene: add to admin panel
 # api/models/predict/
 class ModelPredictView(APIView):
     def get(self, request):
@@ -18,20 +19,11 @@ class ModelPredictView(APIView):
 
     # TODO: i don't know how it looks in python, but i would create an interface for the data we are sending in-between the client and server
     def post(self, request):
-        data = request.data.get('data')
-        if data is None:
+        landmarks = request.data.get('data')
+        if landmarks is None:
             return Response({'error': 'No input data provided.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            landmarks = np.array([[lm['x'], lm['y'], lm['z']] for lm in data], dtype=np.float32)
-
-            coords = [(lm[0], lm[1], lm[2]) for lm in landmarks]
-            vectors = []
-            for i in range(21):
-                xi, yi, zi = coords[i]
-                for j in range(21):
-                    xj, yj, zj = coords[j]
-                    vectors.extend([xj - xi, yj - yi, zj - zi])
-            sample = np.array(vectors, dtype=np.float32).reshape(1, -1)
+            sample = prep_data_for_model(landmarks)
 
             model, encoder = load_latest_model_and_encoder()
             prediction = model.predict(sample, verbose=0)
@@ -42,12 +34,17 @@ class ModelPredictView(APIView):
 
         return Response({'prediction': predicted_letter}, status=status.HTTP_200_OK)
 
+# TODO: rene: add to admin panel
 # api/models/
 class ModelListView(APIView):
     def get(self, request):
         models = TrainedModel.objects.all().values('id', 'name')
         return Response({'models': list(models)}, status=status.HTTP_200_OK)
 
+# TODO: dler: add retraining of a chosed model
+# so something like api/models/<model_id>/retrain
+
+# TODO: rene: add to admin panel
 # api/models/train/
 class ModelTrainView(APIView):
     parser_classes = [MultiPartParser]
@@ -74,12 +71,21 @@ class ModelTrainView(APIView):
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-# api/models/select/
+# TODO: rene: add to admin panel
+# api/models/<int:model_id>/select/
 class ModelSelectView(APIView):
     def put(self, request, model_id):
-        # TODO: add logic here, then change the behaviour of the ModelPredictView!!!
-        return Response({'message': f'Model {model_id} set as active.'}, status=status.HTTP_200_OK)
+        try:
+            TrainedModel.objects.update(is_active=False)
+            updated = TrainedModel.objects.filter(id=model_id).update(is_active=True)
+            if updated == 0:
+                return Response({'error': 'Model not found.'}, status=status.HTTP_404_NOT_FOUND)
+            else:
+                return Response({'message': f'Model {model_id} set as active.'}, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
+# TODO: rene: add to admin panel
 # api/models/<int:model_id>/
 class ModelDeleteView(APIView):
     def delete(self, request, model_id):
