@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, useRef } from "react";
-import { WebCam } from "../components/Webcam";
+import { LearningStartScreen } from "../components/LearningStartScreen";
+import { SignFlipCard } from "../components/SignFlipCard";
+import { PredictionPanel } from "../components/PredictionPanel";
 import apiClient from "../cfg/api";
-
 
 // we constantly store the "current" landmarks from the webcam while it is working
 // (so we can have predictions through whole stream if we want),
@@ -136,249 +137,42 @@ export function Education() {
     }, [isLearning, showWebcam, makePredictionRequest]);
 
     return (
-        <div style={{
-            minHeight: "100vh",
-            height: "100vh",
-            backgroundColor: "#1a1a1a",
-            color: "#00ff00",
-            padding: "20px",
-            fontFamily: "Arial, sans-serif",
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden"
-        }}>
-            <div style={{
-                maxWidth: "1400px",
-                width: "100%",
-                margin: "0 auto",
-                display: "flex",
-                flexDirection: "column",
-                height: "100%"
-            }}>
-                <h1 style={{
-                    fontSize: "36px",
-                    marginBottom: "20px",
-                    textAlign: "center",
-                    color: "#4ade80"
-                }}>
-                    Let's Start Learning
+        <div className="min-h-screen h-screen bg-neutral-900 text-green-400 p-6 font-sans flex flex-col overflow-hidden">
+            <div className="max-w-[1400px] w-full mx-auto flex flex-col h-full">
+                
+                <h1 className="text-4xl mb-6 text-center text-green-400">
+                    Let's Start Learning!
                 </h1>
 
                 {!isLearning ? (
-                    <div style={{
-                        textAlign: "center",
-                        display: "flex",
-                        flexDirection: "column",
-                        justifyContent: "center",
-                        alignItems: "center",
-                        flex: 1
-                    }}>
-                        <p style={{
-                            fontSize: "18px",
-                            lineHeight: "1.6",
-                            marginBottom: "30px",
-                            maxWidth: "600px",
-                            color: "#9ca3af"
-                        }}>
-                            Welcome to the ASL learning experience. Click the button below to begin your practice session.
-                            You'll be shown a sign to practice, then demonstrate it using your webcam and pressing space to check the 
-                            prediction of our AI model.
-                        </p>
-
-                        <button
-                            onClick={startLearning}
-                            style={{
-                                padding: "16px 32px",
-                                fontSize: "18px",
-                                backgroundColor: "#4ade80",
-                                color: "#1a1a1a",
-                                border: "none",
-                                borderRadius: "8px",
-                                cursor: "pointer",
-                                fontWeight: "600",
-                                transition: "all 0.2s ease"
-                            }}
-                            onMouseOver={(e) => {
-                                e.currentTarget.style.backgroundColor = "#22c55e";
-                                e.currentTarget.style.transform = "translateY(-2px)";
-                            }}
-                            onMouseOut={(e) => {
-                                e.currentTarget.style.backgroundColor = "#4ade80";
-                                e.currentTarget.style.transform = "translateY(0)";
-                            }}
-                        >
-                            Start Learning
-                        </button>
-                    </div>
+                    <LearningStartScreen onStart={startLearning} />
                 ) : (
-                    <div style={{
-                        width: "100%",
-                        display: "flex",
-                        flexDirection: "row",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: "50px",
-                        flex: 1,
-                        maxHeight: "80vh"
-                    }}>
-                        <div style={{
-                            perspective: "1000px",
-                            width: "min(700px, 50vw)",
-                            height: "min(525px, 60vh)",
-                            flexShrink: 0
-                        }}>
-                            <div style={{
-                                position: "relative",
-                                width: "100%",
-                                height: "100%",
-                                transition: "transform 0.6s",
-                                transformStyle: "preserve-3d",
-                                transform: showWebcam ? "rotateY(180deg)" : "rotateY(0deg)"
-                            }}>
-                                <div style={{
-                                    position: "absolute",
-                                    width: "100%",
-                                    height: "100%",
-                                    backfaceVisibility: "hidden",
-                                    backgroundColor: "#262626",
-                                    border: "2px solid #4ade80",
-                                    borderRadius: "12px",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center"
-                                }}>
-                                    <div style={{ textAlign: "center" }}>
-                                        <p style={{
-                                            fontSize: "24px",
-                                            marginBottom: "16px",
-                                            color: "#9ca3af"
-                                        }}>
-                                            Practice this sign:
-                                        </p>
-                                        <h2 style={{
-                                            fontSize: "64px",
-                                            fontWeight: "bold",
-                                            textTransform: "uppercase",
-                                            color: "#4ade80"
-                                        }}>
-                                            {currentCard}
-                                        </h2>
-                                    </div>
-                                </div>
+                    <div className="w-full flex flex-row items-center justify-center gap-12 flex-1 max-h-[80vh]">
+                        
+                        {/* Flip Card */}
+                        <SignFlipCard
+                            sign={currentCard}
+                            showWebcam={showWebcam}
+                            isLearning={isLearning}
+                            onLandmarksDetected={handleLandmarksDetected}
+                        />
 
-                                <div style={{
-                                    position: "absolute",
-                                    width: "100%",
-                                    height: "100%",
-                                    backfaceVisibility: "hidden",
-                                    transform: "rotateY(180deg)",
-                                    backgroundColor: "#262626",
-                                    border: "2px solid #4ade80",
-                                    borderRadius: "12px",
-                                    overflow: "hidden",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center"
-                                }}>
-                                    <div style={{
-                                        width: "100%",
-                                        height: "100%",
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center"
-                                    }}>
-                                        <WebCam
-                                            onLandmarksDetected={handleLandmarksDetected}
-                                            isActive={showWebcam && isLearning}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div style={{
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "20px",
-                            alignItems: "center"
-                        }}>
+                        {/* Prediction Panel + Controls */}
+                        <div className="flex flex-col gap-5 items-center">
+
+                            {/* Prediction Panel */}
                             {showWebcam && (
-                                <div style={{
-                                    padding: "24px",
-                                    backgroundColor: "#262626",
-                                    border: "2px solid #4ade80",
-                                    borderRadius: "12px",
-                                    minWidth: "300px",
-                                    textAlign: "center"
-                                }}>
-                                    <p style={{
-                                        fontSize: "18px",
-                                        marginBottom: "12px",
-                                        color: "#9ca3af"
-                                    }}>
-                                        Current Prediction:
-                                    </p>
-                                    <div style={{
-                                        fontSize: "48px",
-                                        fontWeight: "bold",
-                                        color: prediction === currentCard ? "#4ade80" : "#fbbf24",
-                                        minHeight: "60px",
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center"
-                                    }}>
-                                        {isProcessing ? "..." : (prediction || "—")}
-                                    </div>
-                                    {prediction && prediction === currentCard && (
-                                        <p style={{
-                                            fontSize: "18px",
-                                            color: "#4ade80",
-                                            marginTop: "12px",
-                                            fontWeight: "600"
-                                        }}>
-                                            Correct! Good Job! Moving onto next Sign!
-                                        </p>
-                                    )}
-                                    {prediction && prediction !== currentCard && (
-                                         <p style={{
-                                            fontSize: "18px",
-                                            color: "#4ade80",
-                                            marginTop: "12px",
-                                            fontWeight: "600"
-                                        }}>
-                                            Incorrect! Adjust your form and try again!
-                                        </p>
-                                    )}
-                                    <p style={{
-                                        fontSize: "14px",
-                                        color: "#9ca3af",
-                                        marginTop: "16px"
-                                    }}>
-                                        Press <strong style={{ color: "#4ade80" }}>SPACEBAR</strong> to check your sign
-                                    </p>
-                                </div>
+                                <PredictionPanel
+                                    prediction={prediction}
+                                    currentCard={currentCard}
+                                    isProcessing={isProcessing}
+                                />
                             )}
 
+                            {/* DO NOT MOVE — User requested this stays here */}
                             <button
                                 onClick={stopLearning}
-                                style={{
-                                    padding: "12px 24px",
-                                    fontSize: "16px",
-                                    backgroundColor: "#ef4444",
-                                    color: "white",
-                                    border: "none",
-                                    borderRadius: "8px",
-                                    cursor: "pointer",
-                                    fontWeight: "600",
-                                    transition: "all 0.2s ease"
-                                }}
-                                onMouseOver={(e) => {
-                                    e.currentTarget.style.backgroundColor = "#dc2626";
-                                    e.currentTarget.style.transform = "translateY(-2px)";
-                                }}
-                                onMouseOut={(e) => {
-                                    e.currentTarget.style.backgroundColor = "#ef4444";
-                                    e.currentTarget.style.transform = "translateY(0)";
-                                }}
+                                className="px-6 py-3 text-base bg-red-500 text-white rounded-lg font-semibold transition-all duration-200 hover:bg-red-600 hover:-translate-y-0.5"
                             >
                                 Stop Learning
                             </button>
