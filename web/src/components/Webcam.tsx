@@ -11,6 +11,17 @@ interface WebCamProperties {
 }
 
 export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperties) {
+     const webcamRef = useRef<Webcam | null>(null);
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const animationFrameRef = useRef<number | null>(null);
+
+    const handLandmarker = useRef<any>(null);
+    const lastVideoTime = useRef<number>(-1);
+
+    const [isTracking, setIsTracking] = useState(false);
+    const [isModelLoaded, setIsModelLoaded] = useState(false);
+    const [error, setError] = useState<string>("");
+
 
     // video constraints for webcam, will need to be changed to not be static so it works on diff devices
     const VideoConstraints = {
@@ -20,33 +31,34 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
         video: true
     };
 
-    let results = useRef(undefined);
-    const handLandmarker = useRef(undefined);
-    const webcamRef = useRef(null);
-    const canvasRef = useRef(null);
-    const [isTracking, setIsTracking] = useState(false);
-    const [error, setError] = useState("");
-    const animationFrameRef = useRef(null);
 
-    // function to create the mediapipe instance of handlandmarker
+    /* 
+        function to load the MediaPipe Handlandmarker from Cloud Storage of the latest mode
+        use CDN injected in the initial html file to load it quickly
+        creates an instance that runs on Webcam video stream at all times
+    */
     const createHandLandmarker = useCallback(async () => {
         try {
-            const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0/wasm");
+            const vision = await FilesetResolver.forVisionTasks(
+                "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0/wasm"
+            );
 
-            // set the ref to the loaded model and activate tag
+            // set the ref to the loaded model and activate some base options
+            // all options are the same to the ones our model was trained on (default values)
             handLandmarker.current = await HandLandmarker.createFromOptions(vision, {
                 baseOptions: {
-                    modelAssetPath: `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`,
+                    modelAssetPath: 
+                        `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`,
                     delegate: "GPU"
                 },
                 runningMode: "VIDEO",
                 numHands: 1,
             });
-        }
-        catch (err: any) {
-            // catch any errors with loading the model
-            const errMessage = "Internal Server Error. Failed to load MediaPipe model."
-            setError(errMessage);
+
+            setIsModelLoaded(true);
+        } catch (err: any) {
+            console.log("Failed to load MediaPipe model: ", err);
+            setError("Failed to load AI hand-tracking model. Please refresh the page.");
         }
     }, []);
 
@@ -78,7 +90,7 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
             results.current = handLandmarker.current.detectForVideo(video, startTimeMs);
 
             // send the landmarks to parent component if callback
-            if (results.current.landmarks && results.current.landmarks.length > 0) {
+            if (results.current.landmarks && results.current.landmarks.length === 21) {
 
                 // format to correct structure
                 const landmarks = results.current.landmarks[0].map(landmark => ({
