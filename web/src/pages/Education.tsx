@@ -52,7 +52,6 @@ export function Education() {
     }, []);
 
 
-
     const makePredictionRequest = useCallback(async () => {
 
         if (!currentLandmarks.current || isProcessing) {
@@ -62,24 +61,24 @@ export function Education() {
 
         try {
             setIsProcessing(true);
-            console.log(currentLandmarks.current)
+
             const response = await apiClient.post('api/models/predict/ ', {
                 data: currentLandmarks.current
             }
             );
-            console.log(response.data.prediction);
-            setPrediction(response.data.prediction);
-            console.log(currentCard);
+
+            console.log(response.data.prediction); // debug
+            const predictionResult = response.data.prediction; // no idea why but prediction does not get updated so i use this local var instead
+            setPrediction(predictionResult);
 
             // if correct sign, change progress and pop from allsigns and add to leanred set
-            if (response.data.prediction === currentCard) {
-                const popped = allSigns.pop();
-                if (popped) {
-                    setLearnedSet(prev => [...prev, popped]);
-                }
-                
-                setProgress(progress-1);
-                console.log(progress);
+            if (predictionResult === currentCard) {
+               
+                setRemainingSet(prev => {
+
+                    const newRemaining = prev.slice(0, -1); // remove the last one
+                    return newRemaining
+                });
             }
 
             setTimeout(() =>{
@@ -94,7 +93,7 @@ export function Education() {
         finally {
             setIsProcessing(false);
         }
-    }, [isProcessing, currentCard, progress, prediction, setPrediction, pickNextSign, setLearnedSet]);
+    }, [isProcessing, currentCard, pickNextSign]);
 
     const startLearning = () => {
         setCurrentCard(allSigns[progress]);
