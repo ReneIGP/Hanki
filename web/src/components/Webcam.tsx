@@ -5,12 +5,12 @@ import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
 import { useRef, useCallback, useEffect, useState } from "react";
 import Webcam from "react-webcam";
 
-interface WebCamProps {
+interface WebCamProperties {
     onLandmarksDetected?: (landmarks: Array<{ x: number, y: number, z: number }>) => void;
     isActive?: boolean;
 }
 
-export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProps) {
+export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperties) {
 
     // video constraints for webcam, will need to be changed to not be static so it works on diff devices
     const VideoConstraints = {

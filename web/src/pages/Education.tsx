@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, useRef } from "react";
 import { WebCam } from "../components/Webcam";
 import apiClient from "../cfg/api";
-import { data } from "react-router-dom";
 
 
 // we constantly store the "current" landmarks from the webcam while it is working
@@ -11,18 +10,48 @@ import { data } from "react-router-dom";
 // i really don't understand why we would do it any other way as you are going to be making at least 
 // 20-100 requests that will not actually contain anything useful in terms of a "prediction"
 export function Education() {
+    const allSigns = ["Closed", "Open"]; // later: will get the whole set from somewhere
+    const [remainingSet, setRemainingSet] = useState<string[]>([...allSigns]);
     const [isLearning, setIsLearning] = useState(false);
     const [currentCard, setCurrentCard] = useState("");
     const [showWebcam, setShowWebcam] = useState(false);
     const [prediction, setPrediction] = useState("");
     const [isProcessing, setIsProcessing] = useState(false);
+    const [progress, setProgress] = useState(allSigns.length - 1);
     const currentLandmarks = useRef(null);
-    const set = ["Closed Hand", "Open Hand"];
+
 
     const handleLandmarksDetected = useCallback((landmarks) => {
         // store the current landmarks
         currentLandmarks.current = landmarks;
     }, []);
+
+    const pickNextSign = useCallback(() => {
+
+        setRemainingSet(prev => {
+
+            // if remaining set is empty we have learned all
+            if (prev.length === 0) {
+                stopLearning();
+                window.alert("You have learned the whole set! Good job!");
+                return prev;
+            }
+
+            const nextSign = prev[prev.length - 1];
+            setCurrentCard(nextSign);
+            setShowWebcam(false);
+            setPrediction("");
+
+            setTimeout(() => {
+                setShowWebcam(true);
+            }, 1500);
+
+            return prev;
+        });
+
+    }, []);
+
+
 
     const makePredictionRequest = useCallback(async () => {
 
@@ -31,16 +60,32 @@ export function Education() {
             return;
         }
 
-        setIsProcessing(true);
         try {
+            setIsProcessing(true);
             console.log(currentLandmarks.current)
             const response = await apiClient.post('api/models/predict/ ', {
                 data: currentLandmarks.current
             }
             );
-            console.log(response);
-            setPrediction(response.data.prediction as string);
-            console.log(prediction);
+            console.log(response.data.prediction);
+            setPrediction(response.data.prediction);
+            console.log(currentCard);
+
+            // if correct sign, change progress and pop from allsigns and add to leanred set
+            if (response.data.prediction === currentCard) {
+                const popped = allSigns.pop();
+                if (popped) {
+                    setLearnedSet(prev => [...prev, popped]);
+                }
+                
+                setProgress(progress-1);
+                console.log(progress);
+            }
+
+            setTimeout(() =>{
+                pickNextSign();
+            }, 1500);
+
         }
         catch (error: any) {
             console.error('Error getting prediction:', error);
@@ -49,12 +94,10 @@ export function Education() {
         finally {
             setIsProcessing(false);
         }
-    }, [isProcessing]);
+    }, [isProcessing, currentCard, progress, prediction, setPrediction, pickNextSign, setLearnedSet]);
 
     const startLearning = () => {
-
-        const random = set[Math.floor(Math.random() * set.length)];
-        setCurrentCard(random);
+        setCurrentCard(allSigns[progress]);
         setIsLearning(true);
 
         // Flip to webcam after a short delay
