@@ -16,7 +16,7 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
     const animationFrameRef = useRef<number | null>(null);
 
     const handLandmarker = useRef<any>(null);
-    const lastVideoTime = useRef<number>(-1);
+    let lastVideoTime = useRef<number>(-1);
 
     const [isTracking, setIsTracking] = useState(false);
     const [isModelLoaded, setIsModelLoaded] = useState(false);
@@ -57,115 +57,108 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
 
             setIsModelLoaded(true);
         } catch (err: any) {
-            console.log("Failed to load MediaPipe model: ", err);
+            console.error("Failed to load MediaPipe model: ", err);
             setError("Failed to load AI hand-tracking model. Please refresh the page.");
         }
     }, []);
+    
 
-    // capture video stream
-    const capture = useCallback(() => {
-        if (!handLandmarker.current) {
-            console.log("Wait! Still loading handlandmarker");
-            return;
-        }
-        setIsTracking((prev) => !prev);
-    }, []);
-
-    // function to detect the hand from the webcam
+    /*
+        detect one hand on the screen each video frame
+    */
     const detectHands = useCallback(() => {
-
+        try{
         // check if everything is ready
-        if (!handLandmarker.current || !webcamRef.current || !canvasRef.current) {
-            return;
-        }
+         if (!handLandmarker.current) return;
+            if (!webcamRef.current || !webcamRef.current.video) return;
 
         // set the camera output to this variable
         const video = webcamRef.current.video;
 
-        // check video is playing and start detecting
-        let lastVideoTime = -1;
-        if (video.readyState === video.HAVE_ENOUGH_DATA && lastVideoTime !== video.currentTime) {
-            let startTimeMs = performance.now();
-            lastVideoTime = video.currentTime
-            results.current = handLandmarker.current.detectForVideo(video, startTimeMs);
+        // check whether we have frames to track
+        if (!video || video.readyState !== video.HAVE_ENOUGH_DATA) {
+            if (onLandmarksDetected) onLandmarksDetected(null);
+                return;
+        }
 
-            // send the landmarks to parent component if callback
-            if (results.current.landmarks && results.current.landmarks.length === 21) {
+        // do not track the same frames twice or more by keeping track of last frame timestamp
+        if (video.currentTime === lastVideoTime.current) {
+                animationFrameRef.current = requestAnimationFrame(detectHands);
+                return;
+            }
 
-                // format to correct structure
-                const landmarks = results.current.landmarks[0].map(landmark => ({
+            const startTimeMs = performance.now();
+            lastVideoTime.current = video.currentTime
+            let results;
+
+            try{
+                 results = handLandmarker.current.detectForVideo(video, startTimeMs);
+            } catch (err: any){
+                console.error("HandLandmarker detectForVideo failed:", err);
+                if (onLandmarksDetected) onLandmarksDetected(null);
+                animationFrameRef.current = requestAnimationFrame(detectHands);
+                return;
+            }
+
+            if (!results || results.landmarks.length === 0) {
+                if (onLandmarksDetected) onLandmarksDetected(null);
+                animationFrameRef.current = requestAnimationFrame(detectHands);
+                return;
+            }
+
+            const rawData = results.landmarks[0];
+
+            // check if we have full 21 points for valid prediction;
+            if(!rawData || rawData.length !== 21){
+                if (onLandmarksDetected) onLandmarksDetected(null);
+                animationFrameRef.current = requestAnimationFrame(detectHands);
+                return;
+            }
+
+            // format to correct structure, if passed all checks, i know its not good to have any as type but
+            // I do not know what else to put it as
+            const formattedLandmarks = rawData.map((landmark: any) => ({
                     x: Number(landmark.x),
                     y: Number(landmark.y),
                     z: Number(landmark.z)
                 }));
 
                 // call the callback xdd
-                if (onLandmarksDetected) {
-                    onLandmarksDetected(landmarks);
-                }
-
+                if (onLandmarksDetected) {onLandmarksDetected(formattedLandmarks);}
+            
+            } catch (err: any) {
+                console.error("Unexpected error during hand detection:", err);
+                if (onLandmarksDetected) onLandmarksDetected(null);
             }
-        }
 
         if (isTracking) {
             animationFrameRef.current = requestAnimationFrame(detectHands);
         }
     }, [isTracking, onLandmarksDetected]);
 
-    // do we want to show users the hand tracking even? i dont think so
-    /*const drawLandmarks = (landmarks, ctx) => {
-        // Draw connections
-        const connections = [
-            [0, 1], [1, 2], [2, 3], [3, 4], // Thumb
-            [0, 5], [5, 6], [6, 7], [7, 8], // Index
-            [0, 9], [9, 10], [10, 11], [11, 12], // Middle
-            [0, 13], [13, 14], [14, 15], [15, 16], // Ring
-            [0, 17], [17, 18], [18, 19], [19, 20], // Pinky
-            [5, 9], [9, 13], [13, 17] // Palm
-        ];
-
-        // Draw connections
-        ctx.strokeStyle = "#00FF00";
-        ctx.lineWidth = 2;
-        connections.forEach(([start, end]) => {
-            const startPoint = landmarks[start];
-            const endPoint = landmarks[end];
-            ctx.beginPath();
-            ctx.moveTo(startPoint.x * 600, startPoint.y * 600);
-            ctx.lineTo(endPoint.x * 600, endPoint.y * 600);
-            ctx.stroke();
-        });
-
-        // Draw landmarks
-        ctx.fillStyle = "#FF0000";
-        landmarks.forEach((landmark) => {
-            console.log(landmark);
-            ctx.beginPath();
-            ctx.arc(landmark.x * 600, landmark.y * 600, 5, 0, 2 * Math.PI);
-            ctx.fill();
-        });
-    };
-    */
-
     // sync tracking of the hand to only be when the webcam is active
     useEffect(() => {
-        if (isActive && !isTracking && handLandmarker.current) {
+        if (isActive && !isTracking && isModelLoaded) {
             setIsTracking(true);
         } else if (!isActive && isTracking) {
             setIsTracking(false);
         }
-    }, [isActive]);
+    }, [isActive, isModelLoaded, isTracking]);
 
-    // mount tracking
+    // start/stop animation loop to avoid pointless execution
     useEffect(() => {
-        if (isTracking && handLandmarker.current) {
-            detectHands();
+        if(isTracking){
+            animationFrameRef.current = requestAnimationFrame(detectHands);
         }
+        else if(animationFrameRef.current) {
+            cancelAnimationFrame(animationFrameRef.current);
+            animationFrameRef.current = null;
+            if(onLandmarksDetected) onLandmarksDetected(null);
+        }
+
         return () => {
-            if (animationFrameRef.current) {
-                cancelAnimationFrame(animationFrameRef.current);
-            }
-        };
+            if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+        }
     }, [isTracking, detectHands]);
 
     // mount the model loading
@@ -174,41 +167,45 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
     }, [createHandLandmarker]);
 
 
-    return (
-        <div style={{ position: "relative", width: "800px", height: "600px" }}>
-            {error && (
-                <div style={{
-                    position: "absolute",
-                    top: "50%",
-                    left: "50%",
-                    transform: "translate(-50%, -50%)",
-                    backgroundColor: "rgba(255, 0, 0, 0.9)",
-                    color: "white",
-                    padding: "20px",
-                    borderRadius: "10px",
-                    zIndex: 20,
-                    textAlign: "center",
-                    maxWidth: "600px"
-                }}>
-                    <strong>Error:</strong> {error}
+      return (
+        <div className="relative w-[800px] h-[600px] bg-black rounded-lg overflow-hidden">
+            {/* Display model loading / error */}
+            {!isModelLoaded && !error && (
+                <div className="absolute inset-0 bg-black/80 text-white flex items-center justify-center text-lg">
+                    Loading hand tracking model...
                 </div>
             )}
+
+            {error && (
+                <div className="absolute inset-0 bg-red-700/90 text-white p-4 rounded-lg z-20 flex items-center justify-center text-center">
+                    {error}
+                </div>
+            )}
+
             <Webcam
                 audio={false}
-                height={1000}
                 ref={webcamRef}
-                screenshotFormat="image/jpeg"
+                height={1000}
                 width={1000}
                 videoConstraints={VideoConstraints}
+                onUserMediaError={() =>
+                    setError("Failed to access webcam. Please enable camera permissions.")
+                }
                 style={{ position: "absolute", top: 0, left: 0 }}
             />
+
             <canvas
                 ref={canvasRef}
                 width={800}
                 height={600}
-                style={{ position: "absolute", top: 0, left: 0, pointerEvents: "none", display: "none" }}
+                style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    pointerEvents: "none",
+                    display: "none"
+                }}
             />
-            <button onClick={capture}> Stop MediaPipe </button>
         </div>
     );
 }
