@@ -14,8 +14,8 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
 
     // video constraints for webcam, will need to be changed to not be static so it works on diff devices
     const VideoConstraints = {
-        width: 1280,
-        height: 720,
+        width: 1000,
+        height: 1000,
         facingMode: "user",
         video: true
     };
@@ -183,10 +183,10 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
             )}
             <Webcam
                 audio={false}
-                height={600}
+                height={1000}
                 ref={webcamRef}
                 screenshotFormat="image/jpeg"
-                width={800}
+                width={1000}
                 videoConstraints={VideoConstraints}
                 style={{ position: "absolute", top: 0, left: 0 }}
             />
@@ -196,25 +196,7 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
                 height={600}
                 style={{ position: "absolute", top: 0, left: 0, pointerEvents: "none", display: "none" }}
             />
-            <button
-                onClick={capture}
-                style={{
-                    position: "absolute",
-                    bottom: 20,
-                    left: "50%",
-                    transform: "translateX(-50%)",
-                    padding: "10px 20px",
-                    fontSize: "16px",
-                    backgroundColor: isTracking ? "#ff4444" : "#4CAF50",
-                    color: "white",
-                    border: "none",
-                    borderRadius: "5px",
-                    cursor: "pointer",
-                    zIndex: 10
-                }}
-            >
-                {isTracking ? "Stop Hand Tracking" : "Enable Hand Tracking"}
-            </button>
+            <button onClick={capture}> Stop MediaPipe </button>
         </div>
     );
 }

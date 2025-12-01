@@ -17,7 +17,6 @@ export function Education() {
     const [showWebcam, setShowWebcam] = useState(false);
     const [prediction, setPrediction] = useState("");
     const [isProcessing, setIsProcessing] = useState(false);
-    const [progress, setProgress] = useState(allSigns.length - 1);
     const currentLandmarks = useRef(null);
 
 
@@ -44,7 +43,7 @@ export function Education() {
 
             setTimeout(() => {
                 setShowWebcam(true);
-            }, 1500);
+            }, 3500);
 
             return prev;
         });
@@ -73,7 +72,7 @@ export function Education() {
 
             // if correct sign, change progress and pop from allsigns and add to leanred set
             if (predictionResult === currentCard) {
-               
+
                 setRemainingSet(prev => {
 
                     const newRemaining = prev.slice(0, -1); // remove the last one
@@ -81,7 +80,7 @@ export function Education() {
                 });
             }
 
-            setTimeout(() =>{
+            setTimeout(() => {
                 pickNextSign();
             }, 1500);
 
@@ -95,11 +94,16 @@ export function Education() {
         }
     }, [isProcessing, currentCard, pickNextSign]);
 
-    const startLearning = () => {
-        setCurrentCard(allSigns[progress]);
-        setIsLearning(true);
 
-        // Flip to webcam after a short delay
+    // TODO: change this so it is an option for the user so he can reset only "alphabet" or "numbers" and start learning again instead of this
+    const startLearning = () => {
+        // reset all states to start over again
+        setRemainingSet([...allSigns]);
+        setCurrentCard(allSigns[allSigns.length - 1]);
+        setIsLearning(true);
+        setPrediction("");
+
+
         setTimeout(() => {
             setShowWebcam(true);
         }, 1500);
@@ -111,6 +115,7 @@ export function Education() {
         setCurrentCard("");
         setPrediction("");
         setIsProcessing(false);
+        setRemainingSet([...allSigns]);
     };
 
     // on spacebar press make the request
@@ -133,20 +138,28 @@ export function Education() {
     return (
         <div style={{
             minHeight: "100vh",
-            backgroundColor: "#0a0a0a",
+            height: "100vh",
+            backgroundColor: "#1a1a1a",
             color: "#00ff00",
-            padding: "40px 20px",
-            fontFamily: "Arial, sans-serif"
+            padding: "20px",
+            fontFamily: "Arial, sans-serif",
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden"
         }}>
             <div style={{
-                maxWidth: "1200px",
-                margin: "0 auto"
+                maxWidth: "1400px",
+                width: "100%",
+                margin: "0 auto",
+                display: "flex",
+                flexDirection: "column",
+                height: "100%"
             }}>
                 <h1 style={{
-                    fontSize: "48px",
+                    fontSize: "36px",
                     marginBottom: "20px",
                     textAlign: "center",
-                    textShadow: "0 0 10px #00ff00"
+                    color: "#4ade80"
                 }}>
                     Let's Start Learning
                 </h1>
@@ -154,41 +167,44 @@ export function Education() {
                 {!isLearning ? (
                     <div style={{
                         textAlign: "center",
-                        marginTop: "60px"
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "center",
+                        alignItems: "center",
+                        flex: 1
                     }}>
                         <p style={{
-                            fontSize: "20px",
-                            lineHeight: "1.8",
-                            marginBottom: "40px",
-                            maxWidth: "800px",
-                            margin: "0 auto 40px",
-                            color: "#00cc00"
+                            fontSize: "18px",
+                            lineHeight: "1.6",
+                            marginBottom: "30px",
+                            maxWidth: "600px",
+                            color: "#9ca3af"
                         }}>
                             Welcome to the ASL learning experience. Click the button below to begin your practice session.
-                            You'll be shown a random sign to practice, and then you can demonstrate it using your webcam.
+                            You'll be shown a sign to practice, then demonstrate it using your webcam and pressing space to check the 
+                            prediction of our AI model.
                         </p>
 
                         <button
                             onClick={startLearning}
                             style={{
-                                padding: "20px 40px",
-                                fontSize: "24px",
-                                backgroundColor: "#00ff00",
-                                color: "#0a0a0a",
+                                padding: "16px 32px",
+                                fontSize: "18px",
+                                backgroundColor: "#4ade80",
+                                color: "#1a1a1a",
                                 border: "none",
-                                borderRadius: "10px",
+                                borderRadius: "8px",
                                 cursor: "pointer",
-                                fontWeight: "bold",
-                                boxShadow: "0 0 20px #00ff00",
-                                transition: "all 0.3s ease"
+                                fontWeight: "600",
+                                transition: "all 0.2s ease"
                             }}
                             onMouseOver={(e) => {
-                                e.currentTarget.style.backgroundColor = "#00cc00";
-                                e.currentTarget.style.transform = "scale(1.05)";
+                                e.currentTarget.style.backgroundColor = "#22c55e";
+                                e.currentTarget.style.transform = "translateY(-2px)";
                             }}
                             onMouseOut={(e) => {
-                                e.currentTarget.style.backgroundColor = "#00ff00";
-                                e.currentTarget.style.transform = "scale(1)";
+                                e.currentTarget.style.backgroundColor = "#4ade80";
+                                e.currentTarget.style.transform = "translateY(0)";
                             }}
                         >
                             Start Learning
@@ -196,157 +212,177 @@ export function Education() {
                     </div>
                 ) : (
                     <div style={{
-                        marginTop: "60px",
+                        width: "100%",
                         display: "flex",
-                        flexDirection: "column",
+                        flexDirection: "row",
                         alignItems: "center",
-                        gap: "40px"
+                        justifyContent: "center",
+                        gap: "50px",
+                        flex: 1,
+                        maxHeight: "80vh"
                     }}>
-                        {/* Flip Card Container */}
                         <div style={{
                             perspective: "1000px",
-                            width: "800px",
-                            height: "600px"
+                            width: "min(700px, 50vw)",
+                            height: "min(525px, 60vh)",
+                            flexShrink: 0
                         }}>
                             <div style={{
                                 position: "relative",
                                 width: "100%",
                                 height: "100%",
-                                transition: "transform 0.8s",
+                                transition: "transform 0.6s",
                                 transformStyle: "preserve-3d",
                                 transform: showWebcam ? "rotateY(180deg)" : "rotateY(0deg)"
                             }}>
-                                {/* Front of card - Word display */}
                                 <div style={{
                                     position: "absolute",
                                     width: "100%",
                                     height: "100%",
                                     backfaceVisibility: "hidden",
-                                    backgroundColor: "#1a1a1a",
-                                    border: "3px solid #00ff00",
-                                    borderRadius: "20px",
+                                    backgroundColor: "#262626",
+                                    border: "2px solid #4ade80",
+                                    borderRadius: "12px",
                                     display: "flex",
                                     alignItems: "center",
-                                    justifyContent: "center",
-                                    boxShadow: "0 0 30px #00ff00"
+                                    justifyContent: "center"
                                 }}>
                                     <div style={{ textAlign: "center" }}>
                                         <p style={{
-                                            fontSize: "32px",
-                                            marginBottom: "20px",
-                                            color: "#00cc00"
+                                            fontSize: "24px",
+                                            marginBottom: "16px",
+                                            color: "#9ca3af"
                                         }}>
                                             Practice this sign:
                                         </p>
                                         <h2 style={{
-                                            fontSize: "80px",
+                                            fontSize: "64px",
                                             fontWeight: "bold",
                                             textTransform: "uppercase",
-                                            textShadow: "0 0 20px #00ff00"
+                                            color: "#4ade80"
                                         }}>
                                             {currentCard}
                                         </h2>
                                     </div>
                                 </div>
 
-                                {/* Back of card - Webcam */}
                                 <div style={{
                                     position: "absolute",
                                     width: "100%",
                                     height: "100%",
                                     backfaceVisibility: "hidden",
                                     transform: "rotateY(180deg)",
-                                    backgroundColor: "#1a1a1a",
-                                    border: "3px solid #00ff00",
-                                    borderRadius: "20px",
+                                    backgroundColor: "#262626",
+                                    border: "2px solid #4ade80",
+                                    borderRadius: "12px",
                                     overflow: "hidden",
-                                    boxShadow: "0 0 30px #00ff00"
-                                }}>
-                                    <WebCam
-                                        onLandmarksDetected={handleLandmarksDetected}
-                                        isActive={showWebcam && isLearning}
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Prediction Display */}
-                        {showWebcam && (
-                            <div style={{
-                                padding: "30px",
-                                backgroundColor: "#1a1a1a",
-                                border: "3px solid #00ff00",
-                                borderRadius: "15px",
-                                minWidth: "400px",
-                                textAlign: "center",
-                                boxShadow: "0 0 20px #00ff00"
-                            }}>
-                                <p style={{
-                                    fontSize: "24px",
-                                    marginBottom: "15px",
-                                    color: "#00cc00"
-                                }}>
-                                    Current Prediction:
-                                </p>
-                                <div style={{
-                                    fontSize: "64px",
-                                    fontWeight: "bold",
-                                    color: prediction === currentCard ? "#00ff00" : "#ffaa00",
-                                    textShadow: `0 0 20px ${prediction === currentCard ? "#00ff00" : "#ffaa00"}`,
-                                    minHeight: "80px",
                                     display: "flex",
                                     alignItems: "center",
                                     justifyContent: "center"
                                 }}>
-                                    {isProcessing ? "..." : (prediction || "—")}
-                                </div>
-                                {prediction && prediction === currentCard && (
-                                    <p style={{
-                                        fontSize: "20px",
-                                        color: "#00ff00",
-                                        marginTop: "15px",
-                                        fontWeight: "bold"
+                                    <div style={{
+                                        width: "100%",
+                                        height: "100%",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center"
                                     }}>
-                                        ✓ Correct!
-                                    </p>
-                                )}
-                                <p style={{
-                                    fontSize: "16px",
-                                    color: "#00cc00",
-                                    marginTop: "20px",
-                                    fontStyle: "italic"
-                                }}>
-                                    Press <strong>SPACEBAR</strong> to check your sign
-                                </p>
+                                        <WebCam
+                                            onLandmarksDetected={handleLandmarksDetected}
+                                            isActive={showWebcam && isLearning}
+                                        />
+                                    </div>
+                                </div>
                             </div>
-                        )}
+                        </div>
+                        <div style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "20px",
+                            alignItems: "center"
+                        }}>
+                            {showWebcam && (
+                                <div style={{
+                                    padding: "24px",
+                                    backgroundColor: "#262626",
+                                    border: "2px solid #4ade80",
+                                    borderRadius: "12px",
+                                    minWidth: "300px",
+                                    textAlign: "center"
+                                }}>
+                                    <p style={{
+                                        fontSize: "18px",
+                                        marginBottom: "12px",
+                                        color: "#9ca3af"
+                                    }}>
+                                        Current Prediction:
+                                    </p>
+                                    <div style={{
+                                        fontSize: "48px",
+                                        fontWeight: "bold",
+                                        color: prediction === currentCard ? "#4ade80" : "#fbbf24",
+                                        minHeight: "60px",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center"
+                                    }}>
+                                        {isProcessing ? "..." : (prediction || "—")}
+                                    </div>
+                                    {prediction && prediction === currentCard && (
+                                        <p style={{
+                                            fontSize: "18px",
+                                            color: "#4ade80",
+                                            marginTop: "12px",
+                                            fontWeight: "600"
+                                        }}>
+                                            Correct! Good Job! Moving onto next Sign!
+                                        </p>
+                                    )}
+                                    {prediction && prediction !== currentCard && (
+                                         <p style={{
+                                            fontSize: "18px",
+                                            color: "#4ade80",
+                                            marginTop: "12px",
+                                            fontWeight: "600"
+                                        }}>
+                                            Incorrect! Adjust your form and try again!
+                                        </p>
+                                    )}
+                                    <p style={{
+                                        fontSize: "14px",
+                                        color: "#9ca3af",
+                                        marginTop: "16px"
+                                    }}>
+                                        Press <strong style={{ color: "#4ade80" }}>SPACEBAR</strong> to check your sign
+                                    </p>
+                                </div>
+                            )}
 
-                        {/* Stop button */}
-                        <button
-                            onClick={stopLearning}
-                            style={{
-                                padding: "15px 30px",
-                                fontSize: "20px",
-                                backgroundColor: "#ff0000",
-                                color: "white",
-                                border: "none",
-                                borderRadius: "10px",
-                                cursor: "pointer",
-                                fontWeight: "bold",
-                                boxShadow: "0 0 20px #ff0000",
-                                transition: "all 0.3s ease"
-                            }}
-                            onMouseOver={(e) => {
-                                e.currentTarget.style.backgroundColor = "#cc0000";
-                                e.currentTarget.style.transform = "scale(1.05)";
-                            }}
-                            onMouseOut={(e) => {
-                                e.currentTarget.style.backgroundColor = "#ff0000";
-                                e.currentTarget.style.transform = "scale(1)";
-                            }}
-                        >
-                            Stop Learning
-                        </button>
+                            <button
+                                onClick={stopLearning}
+                                style={{
+                                    padding: "12px 24px",
+                                    fontSize: "16px",
+                                    backgroundColor: "#ef4444",
+                                    color: "white",
+                                    border: "none",
+                                    borderRadius: "8px",
+                                    cursor: "pointer",
+                                    fontWeight: "600",
+                                    transition: "all 0.2s ease"
+                                }}
+                                onMouseOver={(e) => {
+                                    e.currentTarget.style.backgroundColor = "#dc2626";
+                                    e.currentTarget.style.transform = "translateY(-2px)";
+                                }}
+                                onMouseOut={(e) => {
+                                    e.currentTarget.style.backgroundColor = "#ef4444";
+                                    e.currentTarget.style.transform = "translateY(0)";
+                                }}
+                            >
+                                Stop Learning
+                            </button>
+                        </div>
                     </div>
                 )}
             </div>
