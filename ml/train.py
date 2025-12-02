@@ -32,11 +32,13 @@ labels_num = label_encoder.fit_transform(labels)
 num_classes = len(set(labels))
 
 X_train, X_test, y_train, y_test = train_test_split(
-    features, labels_num, test_size=test_size, random_state=42, shuffle=True
+    features, labels_num, test_size=test_size, random_state=42, shuffle=True, stratify=labels_num
 )
+# variable to dynamically get the num of features from the data
+input_shape = features.shape[1]
 
 model = tf.keras.Sequential()
-model.add(tf.keras.layers.Input(shape=(1323,)))  # 21 landmarks x 3 coords
+model.add(tf.keras.layers.Input(shape=(input_shape,))) 
 model.add(tf.keras.layers.Dense(128, activation="relu"))
 model.add(tf.keras.layers.Dense(64, activation="relu"))
 model.add(tf.keras.layers.Dense(len(label_encoder.classes_), activation="softmax"))
