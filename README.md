@@ -1366,3 +1366,18 @@ curl --request GET \
 ```
 
 # web
+
+To install all dependencies:
+```zsh
+cd web && npm install
+```
+
+To run the in debug mode:
+```zsh
+npm run dev
+```
+
+To run the in production mode:
+```zsh
+npm run prod
+```
