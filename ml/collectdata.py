@@ -2,6 +2,7 @@ import cv2
 import mediapipe as mp
 import csv
 import os
+import math
 
 output_file = "landmarks.csv"
 # label = "Pointing"
@@ -14,7 +15,7 @@ if not os.path.exists(output_file):
         writer = csv.writer(f)
         header = []
         for i in range(21):
-            for j in range(21):
+            for j in range(i + 1, 21):
                 header.append(f"dx_{i}_{j}")
                 header.append(f"dy_{i}_{j}")
                 header.append(f"dz_{i}_{j}")
@@ -58,11 +59,22 @@ while True:
             mp_draw.draw_landmarks(frame, hand_landmarks, mp_hands.HAND_CONNECTIONS)
             coords = [(lm.x, lm.y, lm.z) for lm in hand_landmarks.landmark]
             vectors = []
+            
+            # getting points for base of index and pinky
+            p1 = coords[5] # base of index finger
+            p2 = coords[17] # base of pinky finger
+
+            # calculating euclidean distance
+            # formula: sqrt((x2-x1)^2 + (y2-y1)^2 + (z2-z1)^2)
+            dx_squared = (p2[0] - p1[0]) **2
+            dy_squared = (p2[1] - p1[1]) **2
+            dz_squared = (p2[2] - p1[2]) **2
+            hand_width = math.sqrt(dx_squared + dy_squared + dz_squared)
             for i in range(21):
                 xi, yi, zi = coords[i]
-                for j in range(21):
+                for j in range(i + 1, 21):
                     xj, yj, zj = coords[j]
-                    vectors.extend([xj - xi, yj - yi, zj - zi])
+                    vectors.extend([(xj - xi) / hand_width, (yj - yi) / hand_width, (zj - zi) / hand_width])
             landmark_vectors = vectors
 
     cv2.imshow("collectdata", frame)
