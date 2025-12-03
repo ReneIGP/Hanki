@@ -2,6 +2,18 @@
 
 # ml
 
+# full-stack
+To build and run the full application( server + client)
+! From root directory:
+```zsh
+docker compose up --build
+```
+
+To stop application and free ports:
+```zsh
+docker compose down
+```
+
 # server
 
 Set-up:
