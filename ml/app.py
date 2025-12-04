@@ -67,6 +67,7 @@ while True:
     results = hands.process(img_rgb)
 
     predicted_letter = ""
+    confidence_score = 0.0
 
     if results.multi_hand_landmarks:
         for hand_landmarks in results.multi_hand_landmarks:
@@ -80,7 +81,7 @@ while True:
             vectors = []
             for i in range(21):
                 xi, yi, zi = coords[i]
-                for j in range(21):
+                for j in range(i + 1, 21):
                     xj, yj, zj = coords[j]
                     vectors.extend([xj - xi, yj - yi, zj - zi])
             sample = np.array(vectors, dtype=np.float32).reshape(1, -1)
@@ -88,10 +89,17 @@ while True:
             prediction = model.predict(sample, verbose=0)
             class_id = int(np.argmax(prediction))
             predicted_letter = classes[class_id]
+            confidence_score = float(np.max(prediction))
 
-    cv2.putText(frame, "Sign Prediction: " + predicted_letter,
+    
+    display_text = f"Pred: {predicted_letter} ({confidence_score:.2f})"
+    
+    # Change color based on confidence (Green > 0.8, else Red)
+    text_color = (0, 255, 0) if confidence_score > 0.8 else (0, 0, 255)
+    
+    cv2.putText(frame, display_text,
                 (20, 50), cv2.FONT_HERSHEY_SIMPLEX,
-                1.3, (0, 255, 0), 3)
+                1.3, text_color, 3)
 
     cv2.imshow("app", frame)
 
