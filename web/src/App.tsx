@@ -8,6 +8,7 @@ import { Education } from "./pages/Education";
 import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
 import { NotFound } from "./pages/NotFound";
+import AdminDashboard from "./pages/AdminDashboard";
 
 function App() {
     return (
@@ -26,6 +27,14 @@ function App() {
                                 </ProtectedRoute>
                             }
                         />
+                        <Route
+                            path="/admin"
+                            element={
+                                <ProtectedRoute>
+                                    <AdminDashboard />
+                                </ProtectedRoute>
+                            }
+                            />
                         <Route 
                             path="/learn" 
                             element={
