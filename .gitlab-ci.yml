@@ -48,7 +48,7 @@ build-backend:
   stage: build
   script:
     - echo "Building backend"
-    - cd web
+    - cd server
     - docker pull $BACKEND_IMAGE || true
     - docker build --cache-from $BACKEND_IMAGE -t $BACKEND_IMAGE .
     - docker push $BACKEND_IMAGE
