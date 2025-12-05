@@ -99,7 +99,11 @@ def train_model_from_dataframe(df, epochs=12, batch_size=32, test_size=0.2):
         tmp.seek(0)
         model_bytes = tmp.read()
 
-    # save label encoder
-    encoder_bytes = pickle.dumps(label_encoder)
+    encoder_package = {
+        'label_encoder': label_encoder,
+        'input_size': INPUT_SIZE,
+        'num_classes': num_classes,
+    }
+    encoder_bytes = pickle.dumps(encoder_package)
 
     return model_bytes, encoder_bytes

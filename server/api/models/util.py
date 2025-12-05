@@ -25,23 +25,29 @@ def load_model_and_encoder_from_obj(obj):
     if obj is None:
         raise Exception("Model object not found.")
 
-    # TODO: 16: add dynamic loading of this
-    INPUT_SIZE = 630
-    NUM_CLASSES = 3
-
     with tempfile.NamedTemporaryFile(suffix='.pt') as tmp_model, \
          tempfile.NamedTemporaryFile(suffix='.pkl') as tmp_encoder:
         tmp_model.write(obj.model_file)
         tmp_model.flush()
+        tmp_encoder.write(obj.encoder_file)
+        tmp_encoder.flush()
+        with open(tmp_encoder.name, 'rb') as f:
+            encoder = pickle.load(f)
+        if isinstance(encoder, dict):
+            INPUT_SIZE = encoder.get('input_size')
+            NUM_CLASSES = encoder.get('num_classes')
+        else:
+            INPUT_SIZE = getattr(encoder, 'input_size', None)
+            NUM_CLASSES = getattr(encoder, 'num_classes', None)
+
+        if INPUT_SIZE is None or NUM_CLASSES is None:
+            raise Exception("input_size or num_classes not found in encoder.")
+
         model = torch.load(tmp_model.name, map_location=torch.device('cpu'))
         if isinstance(model, dict):
             model_instance = GestureLSTM(input_size=INPUT_SIZE, num_classes=NUM_CLASSES)
             model_instance.load_state_dict(model)
             model = model_instance
-        tmp_encoder.write(obj.encoder_file)
-        tmp_encoder.flush()
-        with open(tmp_encoder.name, 'rb') as f:
-            encoder = pickle.load(f)
     return model, encoder
 
 def load_latest_model_and_encoder():

@@ -30,7 +30,8 @@ class ModelPredictView(APIView):
                 outputs = model(sample)
                 probs = torch.nn.functional.softmax(outputs, dim=1)[0]
                 class_id = int(torch.argmax(probs))
-                predicted_letter = encoder.inverse_transform([class_id])[0]
+                label_encoder = encoder['label_encoder']
+                predicted_letter = label_encoder.inverse_transform([class_id])[0]
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
