@@ -32,7 +32,7 @@ build-frontend:
   # Checks if a MR exists, if so RUN
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
-        - backend/**/*
+        - web/**/*
         - .gitlab-ci.yml
   # If MR exist for the branch, STOP(For that branch, prevents duplicate jobs)
     - if: $CI_OPEN_MERGE_REQUESTS
@@ -40,5 +40,29 @@ build-frontend:
   # Fallback to if its a normal branch push without MR, RUN
     - changes:
         - web/**/*
+        - .gitlab-ci.yml
+
+build-backend:
+  tags:
+    - docker-build
+  stage: build
+  script:
+    - echo "Building backend"
+    - cd web
+    - docker pull $BACKEND_IMAGE || true
+    - docker build --cache-from $BACKEND_IMAGE -t $BACKEND_IMAGE .
+    - docker push $BACKEND_IMAGE
+  rules:
+  # Checks if a MR exists, if so RUN
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - server/**/*
+        - .gitlab-ci.yml
+  # If MR exist for the branch, STOP(For that branch, prevents duplicate jobs)
+    - if: $CI_OPEN_MERGE_REQUESTS
+      when: never
+  # Fallback to if its a normal branch push without MR, RUN
+    - changes:
+        - server/**/*
         - .gitlab-ci.yml
 
