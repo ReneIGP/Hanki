@@ -1,16 +1,43 @@
 import tempfile
 import pickle
-import tensorflow as tf
+import torch
 import numpy as np
+import math
+
+class GestureLSTM(torch.nn.Module):
+    def __init__(self, input_size, hidden_size=128, num_layers=1, num_classes=1):
+        super().__init__()
+        # LSTM layer, it learns patterns from sequences
+        self.lstm = torch.nn.LSTM(input_size, hidden_size, num_layers, batch_first=True)
+        # fully connected layer, it converts the LSTM output to class scores
+        self.fc = torch.nn.Linear(hidden_size, num_classes)
+
+    def forward(self, x):
+        # pass the input data through the LSTM layer
+        lstm_output, _ = self.lstm(x)
+        # take only the last output from the sequence
+        last_output = lstm_output[:, -1, :]
+        # pass the last output through the fully connected layer to get predictions
+        predictions = self.fc(last_output)
+        return predictions
 
 def load_model_and_encoder_from_obj(obj):
     if obj is None:
         raise Exception("Model object not found.")
-    with tempfile.NamedTemporaryFile(suffix='.keras') as tmp_model, \
+
+    # TODO: 16: add dynamic loading of this
+    INPUT_SIZE = 630
+    NUM_CLASSES = 3
+
+    with tempfile.NamedTemporaryFile(suffix='.pt') as tmp_model, \
          tempfile.NamedTemporaryFile(suffix='.pkl') as tmp_encoder:
         tmp_model.write(obj.model_file)
         tmp_model.flush()
-        model = tf.keras.models.load_model(tmp_model.name)
+        model = torch.load(tmp_model.name, map_location=torch.device('cpu'))
+        if isinstance(model, dict):
+            model_instance = GestureLSTM(input_size=INPUT_SIZE, num_classes=NUM_CLASSES)
+            model_instance.load_state_dict(model)
+            model = model_instance
         tmp_encoder.write(obj.encoder_file)
         tmp_encoder.flush()
         with open(tmp_encoder.name, 'rb') as f:
@@ -38,27 +65,21 @@ def load_model_and_encoder_by_id(model_id):
         raise Exception(f"Model with id {model_id} not found.")
     return load_model_and_encoder_from_obj(obj)
 
-def prep_data_for_model(landmarks):
-    points = []
-    for lm in landmarks:
-        points.append([lm['x'], lm['y'], lm['z']])
-    points = np.array(points, dtype=np.float32)
-
-    coords = []
-    for point in points:
-        coords.append((point[0], point[1], point[2]))
-
-    diffs = []
-    for i in range(21):
-        xi, yi, zi = coords[i]
-        for j in range(21):
-            xj, yj, zj = coords[j]
-            dx = xj - xi
-            dy = yj - yi
-            dz = zj - zi
-            diffs.append(dx)
-            diffs.append(dy)
-            diffs.append(dz)
-
-    sample = np.array(diffs, dtype=np.float32).reshape(1, -1)
-    return sample
+def prep_data_for_model(coords):
+    sequence = []
+    for frame in coords:
+        landmarks = []
+        for i in range(0, len(frame), 3):
+            landmarks.append((frame[i], frame[i+1], frame[i+2]))
+        p1, p2 = landmarks[5], landmarks[17]
+        hand_width = math.sqrt(sum((a - b) ** 2 for a, b in zip(p2, p1)))
+        vectors = []
+        for i in range(21):
+            xi, yi, zi = landmarks[i]
+            for j in range(i + 1, 21):
+                xj, yj, zj = landmarks[j]
+                vectors.extend(
+                    [(xj - xi) / hand_width, (yj - yi) / hand_width, (zj - zi) / hand_width]
+                )
+        sequence.append(vectors)
+    return np.array(sequence)

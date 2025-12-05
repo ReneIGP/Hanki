@@ -9,9 +9,8 @@ import io
 from ml.train_utils import train_model_from_dataframe
 import numpy as np
 from datetime import datetime
+import torch
 
-# TODO: rene: add to admin panel
-# api/models/predict/
 class ModelPredictView(APIView):
     def get(self, request):
         prediction = "it works"
@@ -24,11 +23,14 @@ class ModelPredictView(APIView):
             return Response({'error': 'No input data provided.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
             sample = prep_data_for_model(landmarks)
-
             model, encoder = load_latest_model_and_encoder()
-            prediction = model.predict(sample, verbose=0)
-            class_id = int(np.argmax(prediction))
-            predicted_letter = encoder.inverse_transform([class_id])[0]
+            sample = np.stack(sample)
+            sample = torch.tensor(sample, dtype=torch.float32).unsqueeze(0)
+            with torch.no_grad():
+                outputs = model(sample)
+                probs = torch.nn.functional.softmax(outputs, dim=1)[0]
+                class_id = int(torch.argmax(probs))
+                predicted_letter = encoder.inverse_transform([class_id])[0]
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
