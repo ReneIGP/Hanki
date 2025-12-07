@@ -95,7 +95,7 @@ def train_model_from_dataframe(df, epochs=12, batch_size=32, test_size=0.2):
 
     # save model
     with tempfile.NamedTemporaryFile(suffix='.pt') as tmp:
-        torch.save(model.state_dict(), tmp.name)
+        torch.save(model.state_dict(), tmp)
         tmp.seek(0)
         model_bytes = tmp.read()
 
