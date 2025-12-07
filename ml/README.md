@@ -1,6 +1,6 @@
 # To collect new data run:
 ```bash
-python collectdata.py
+python collect.py
 ```
 Hold spacebar to start collecting datapoints.
 
