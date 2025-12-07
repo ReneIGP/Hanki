@@ -22,8 +22,9 @@ class PredictApiTests(APITestCase):
             content_type='text/csv'
         )
 
-        train_model = self.client.post('api/models/train/', format='multipart', data={'file': uploaded_file})
+        train_model = self.client.post('/api/models/train/', format='multipart', data={'file': uploaded_file})
         print(train_model.status_code)
+        print(train_model.data)
 
 
         self.assertEqual(
