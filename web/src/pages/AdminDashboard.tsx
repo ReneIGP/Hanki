@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import "../components/AdminDashboard.css";
 import FileUploader from '../components/FileUploader';
 import ModelPerformanceMetrics from '../components/ModelPerformanceMetrics';
+import Retraining from '../components/ReTrainingPanel'; 
 import { getModels, type TrainedModel, activateModel, trainModel, deleteModel } from "../services/models";
 
- 
+
 export default function AdminDashboard() {
     const isAdmin = true;
 
@@ -143,6 +144,7 @@ export default function AdminDashboard() {
                     <button onClick={() => setActiveTab("overview")}>Overview</button>
                     <button onClick={() => setActiveTab("model Control")}>Model Control</button>
                     <button onClick={() => setActiveTab("data Control")}>Data Control</button>
+                    <button onClick={() => setActiveTab("retraining")}>Retraining</button>
                 </div>
             </aside>
 
@@ -223,7 +225,7 @@ export default function AdminDashboard() {
 
                                         {tableRows.length === 0 && (
                                             <tr>
-                                                <td colSpan={4} style={{ textAlign: "center", padding: "1rem" }}>
+                                                <td colSpan={5} style={{ textAlign: "center", padding: "1rem" }}>
                                                     No models found
                                                 </td>
                                             </tr>
@@ -235,6 +237,12 @@ export default function AdminDashboard() {
                                 </p>
                             </>
                         )}
+                    </div>
+                )}
+
+                {activeTab === "retraining" && (
+                    <div className="retraining-tab">
+                        <Retraining />
                     </div>
                 )}
 
