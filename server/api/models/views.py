@@ -1,3 +1,4 @@
+from django.core.files.base import ContentFile
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -44,8 +45,87 @@ class ModelListView(APIView):
 # TODO: dler: add retraining of a chosed model
 # so something like api/models/<model_id>/retrain
 
-# TODO: rene: add to admin panel
-# api/models/train/
+
+class ModelRetrainView(APIView):
+    parser_classes = [MultiPartParser]
+
+    def post(self, request, model_id):
+        print(f"DEBUG: Starting retrain for Model {model_id}")
+
+        # get the existing model
+        try:
+            existing_model = TrainedModel.objects.get(id=model_id)
+        except TrainedModel.DoesNotExist:
+            return Response({'error': 'Model not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        #get the  new csv file
+        new_csv_file = request.FILES.get('file')
+        if not new_csv_file:
+            return Response({'error': 'No CSV file uploaded.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            print("DEBUG: Reading NEW CSV...")
+            df_new = pd.read_csv(io.StringIO(new_csv_file.read().decode('utf-8')))
+            print(f"DEBUG: New CSV loaded. Rows: {len(df_new)}") 
+            
+            #get existing history and combine
+            if existing_model.csv_file:
+                print("DEBUG: Found existing history file. Attempting to read...") 
+                
+                try:
+                    with existing_model.csv_file.open('rb') as f:
+                        old_content = f.read().decode('utf-8')
+                        df_old = pd.read_csv(io.StringIO(old_content))
+                    print(f"DEBUG: Old CSV loaded. Rows: {len(df_old)}") 
+                    
+                    df_combined = pd.concat([df_old, df_new], ignore_index=True)
+                except Exception as file_error:
+                    print(f"DEBUG: Failed to read old file: {file_error}")
+
+                    df_combined = df_new
+            else:
+                print("DEBUG: No history file found. Starting fresh.")
+                df_combined = df_new
+
+            print(f"DEBUG: Combined Data Rows: {len(df_combined)}")
+
+            if "label" not in df_combined.columns:
+                return Response({'error': 'CSV must include a "label" column.'}, status=400)
+
+            epochs = int(request.data.get("epochs", 10))
+
+            #train
+            print("DEBUG: Starting Training...")
+            model_bytes, encoder_bytes = train_model_from_dataframe(df_combined, epochs=epochs)
+            print("DEBUG: Training Finished.")
+
+            #save results
+            existing_model.model_file = model_bytes
+            existing_model.encoder_file = encoder_bytes
+            
+            print("DEBUG: Saving new CSV history...")
+            new_csv_content = df_combined.to_csv(index=False)
+            timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+            
+            #save the combined file
+            existing_model.csv_file.save(f"combined_data_{timestamp}.csv", ContentFile(new_csv_content))
+            
+            existing_model.name = f"{existing_model.name.split('_retrained')[0]}_retrained_{timestamp}"
+            existing_model.save()
+            print("DEBUG: Saved successfully.")
+
+            return Response({
+                "message": "Model retrained successfully",
+                "total_samples": len(df_combined),
+                "epochs": epochs,
+            }, status=200)
+
+        except Exception as e:
+            print(f"DEBUG: CRITICAL ERROR: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return Response({'error': str(e)}, status=400)
+
 class ModelTrainView(APIView):
     parser_classes = [MultiPartParser]
 
@@ -54,19 +134,32 @@ class ModelTrainView(APIView):
         if not csv_file:
             return Response({'error': 'No CSV file uploaded.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            df = pd.read_csv(io.StringIO(csv_file.read().decode()))
-            num_classes = df['label'].nunique() if 'label' in df.columns else 0
-            epochs = int(request.data.get('epochs', 10)) # TODO: change this later, I copied it mostly from the ml MVP
+            #read CSV content
+            file_content = csv_file.read().decode()
+            df = pd.read_csv(io.StringIO(file_content))
+            
+            if 'label' not in df.columns:
+                 return Response({'error': 'CSV must contain "label" column'}, status=400)
+
+            num_classes = df['label'].nunique()
+            epochs = int(request.data.get('epochs', 10))
 
             timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
             model_name = f"asl_model_{num_classes}classes_{epochs}epochs_{timestamp}"
 
+            #train
             model_bytes, encoder_bytes = train_model_from_dataframe(df, epochs=epochs)
-            TrainedModel.objects.create(
+
+            new_model = TrainedModel(
                 name=model_name,
                 model_file=model_bytes,
                 encoder_file=encoder_bytes
             )
+            
+            #save initial csv so we can use later
+            new_model.csv_file.save(f"initial_data_{timestamp}.csv", ContentFile(file_content))
+            new_model.save()
+
             return Response({'message': f'Model trained and saved as {model_name}.'}, status=status.HTTP_201_CREATED)
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
