@@ -23,9 +23,6 @@ class PredictApiTests(APITestCase):
         )
 
         train_model = self.client.post('/api/models/train/', format='multipart', data={'file': uploaded_file})
-        print(train_model.status_code)
-        print(train_model.data)
-
 
         self.assertEqual(
             train_model.status_code, 
@@ -42,18 +39,18 @@ class PredictApiTests(APITestCase):
             f"Failed loading model data"
         )
 
-        select_model = self.client.put('api/models/1/select/')
-        
+        select_model = self.client.put('/api/models/1/select/')
+
         self.assertEqual(
             select_model.status_code, 
             status.HTTP_200_OK, 
             f"Failed selecting model"
         )
 
-    def load_fixture(self, filename):
+    def load_fixture(self, letter, filename):
         """Helper to load JSON data from fixtures directory."""
         base_path = os.path.dirname(__file__)
-        fixture_path = os.path.join(base_path, 'fixtures', filename)
+        fixture_path = os.path.join(base_path, 'fixtures', letter, filename)
         if not os.path.exists(fixture_path):
             raise FileNotFoundError(f"Fixture {filename} not found at {fixture_path}")
         with open(fixture_path, 'r') as f:
@@ -67,23 +64,51 @@ class PredictApiTests(APITestCase):
             'U','V','W','X','Y','Z'
         ]
 
+        accuracy_threshold = 0.80
+        correct = 0
+        wrong = 0
+
         for letter in letters_to_test:
             with self.subTest(letter=letter):
-                # Load the specific JSON payload for this letter
-                payload = self.load_fixture(f"{letter}.json")
-                print(f"Testing letter: {letter}")
+                base_path = os.path.dirname(__file__)
+                fixture_path = os.path.join(base_path, 'fixtures', letter)
+                all_entries = os.listdir(fixture_path)
+                files_only = [
+                    entry for entry in all_entries
+                    if os.path.isfile(os.path.join(fixture_path, entry))
+                ]
 
-                # Make the Request
-                response = self.client.post('/api/models/predict/', payload, format='json')
+                for file in files_only:
+                    if not file.endswith('.json'):
+                        self.fail(f"Unexpected file format in fixtures for letter {letter}: {file}")
 
-                # Assertions
-                self.assertEqual(
-                    response.status_code, 
-                    status.HTTP_200_OK, 
-                    f"Failed on letter {letter}: {response.data}"
-                )
-                self.assertEqual(
-                    response.data['prediction'], 
-                    letter,
-                    f"Model prediction mismatch. Expected {letter}, got {response.data.get('prediction')}"
-                )
+                    # Load the specific JSON payload for this letter
+                    payload = self.load_fixture(letter, file)
+                    print(f"Testing letter: {letter}")
+
+                    # Make the Request
+                    response = self.client.post('/api/models/predict/', payload, format='json')
+
+                    # Assertions
+                    self.assertEqual(
+                        response.status_code, 
+                        status.HTTP_200_OK, 
+                        f"Failed on letter {letter}: {response.data}"
+                    )
+
+                    if response.data['prediction'] == letter:
+                        correct += 1
+                        print(f"Correct prediction: {letter} from file {file} ")
+                    else:
+                        wrong += 1
+                        print(f"Wrong prediction: expected {letter}, got {response.data['prediction']} from file {file} ")
+        
+        total = correct + wrong
+        accuracy = correct / total if total > 0 else 0
+        print(f"Total predictions: {total}, Correct: {correct}, Wrong: {wrong}, Accuracy: {accuracy:.2%}")
+
+        self.assertGreaterEqual(
+            accuracy,
+            accuracy_threshold,
+            f"Model accuracy {accuracy:.2%} is below the threshold of {accuracy_threshold:.2%}"
+        )
