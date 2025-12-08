@@ -4,6 +4,7 @@ kubectl apply -f namespace.yaml
 
 kubectl apply -f .
 
+sleep 2
 # Waiting for pods to start, ensures that the script will work without running multiple times
 kubectl wait --for=condition=Ready pod -l app=backend -n team7 --timeout=30s
 kubectl wait --for=condition=Ready pod -l app=frontend -n team7 --timeout=30s
