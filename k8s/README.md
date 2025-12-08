@@ -6,6 +6,9 @@
 - `kubectl` CLI installed
 - Docker images built and available to the cluster
 
+## Setting up kubernetes in Docker
+
+To enable kubernetes in Docker desktop go to ***Settings -> Kubernetes*** and press the enable button
 
 ## Building Docker Images
 
