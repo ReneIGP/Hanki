@@ -3,6 +3,7 @@ import pickle
 import torch
 import numpy as np
 import math
+import io # <-- ADDED for in-memory handling
 
 class GestureLSTM(torch.nn.Module):
     def __init__(self, input_size, hidden_size=128, num_layers=1, num_classes=1):
@@ -25,29 +26,32 @@ def load_model_and_encoder_from_obj(obj):
     if obj is None:
         raise Exception("Model object not found.")
 
-    with tempfile.NamedTemporaryFile(suffix='.pt') as tmp_model, \
-         tempfile.NamedTemporaryFile(suffix='.pkl') as tmp_encoder:
-        tmp_model.write(obj.model_file)
-        tmp_model.flush()
-        tmp_encoder.write(obj.encoder_file)
-        tmp_encoder.flush()
-        with open(tmp_encoder.name, 'rb') as f:
-            encoder = pickle.load(f)
-        if isinstance(encoder, dict):
-            INPUT_SIZE = encoder.get('input_size')
-            NUM_CLASSES = encoder.get('num_classes')
-        else:
-            INPUT_SIZE = getattr(encoder, 'input_size', None)
-            NUM_CLASSES = getattr(encoder, 'num_classes', None)
+    # Use in-memory loading (io.BytesIO and pickle.loads) to avoid file locking ---
+    
+    # Load the encoder directly from binary data using pickle.loads (no temporary file)
+    encoder = pickle.loads(obj.encoder_file)
+    
+    # Set up the model binary data as an in-memory file stream
+    model_buffer = io.BytesIO(obj.model_file)
+    
+    if isinstance(encoder, dict):
+        INPUT_SIZE = encoder.get('input_size')
+        NUM_CLASSES = encoder.get('num_classes')
+    else:
+        INPUT_SIZE = getattr(encoder, 'input_size', None)
+        NUM_CLASSES = getattr(encoder, 'num_classes', None)
 
-        if INPUT_SIZE is None or NUM_CLASSES is None:
-            raise Exception("input_size or num_classes not found in encoder.")
+    if INPUT_SIZE is None or NUM_CLASSES is None:
+        raise Exception("input_size or num_classes not found in encoder.")
 
-        model = torch.load(tmp_model.name, map_location=torch.device('cpu'))
-        if isinstance(model, dict):
-            model_instance = GestureLSTM(input_size=INPUT_SIZE, num_classes=NUM_CLASSES)
-            model_instance.load_state_dict(model)
-            model = model_instance
+    # Load the model using the in-memory buffer
+    model = torch.load(model_buffer, map_location=torch.device('cpu'))
+        
+    if isinstance(model, dict):
+        model_instance = GestureLSTM(input_size=INPUT_SIZE, num_classes=NUM_CLASSES)
+        model_instance.load_state_dict(model)
+        model = model_instance
+        
     return model, encoder
 
 def load_latest_model_and_encoder():
