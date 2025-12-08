@@ -21,17 +21,20 @@ class ModelPredictView(APIView):
         landmarks = request.data.get('data')
         if landmarks is None:
             return Response({'error': 'No input data provided.'}, status=status.HTTP_400_BAD_REQUEST)
+        
         try:
             sample = prep_data_for_model(landmarks)
             model, encoder = load_latest_model_and_encoder()
             sample = np.stack(sample)
             sample = torch.tensor(sample, dtype=torch.float32).unsqueeze(0)
+
             with torch.no_grad():
                 outputs = model(sample)
                 probs = torch.nn.functional.softmax(outputs, dim=1)[0]
                 class_id = int(torch.argmax(probs))
                 label_encoder = encoder['label_encoder']
                 predicted_letter = label_encoder.inverse_transform([class_id])[0]
+
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
