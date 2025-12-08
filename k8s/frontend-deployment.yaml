@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: frontend:latest
+          image: team7-frontend:latest
           imagePullPolicy: Never
           ports:
             - containerPort: 5173
