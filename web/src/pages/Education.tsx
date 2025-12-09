@@ -11,7 +11,10 @@ import apiClient from "../cfg/api";
 // i really don't understand why we would do it any other way as you are going to be making at least
 // 20-100 requests that will not actually contain anything useful in terms of a "prediction"
 export function Education() {
-  const allSigns = ["Closed", "Open"]; // later: will get the whole set from somewhere
+ const allSigns = [
+    "A","B","C","D","E","F","G","H","I","J","K","L","M",
+    "N","O","P","Q","R","S","T","U","V","W","X","Y","Z"
+  ];
   const [remainingSet, setRemainingSet] = useState<string[]>([...allSigns]);
   const [isLearning, setIsLearning] = useState<boolean>(false);
   const [currentCard, setCurrentCard] = useState<string>("");
@@ -42,8 +45,7 @@ export function Education() {
         return prev;
       }
 
-      const nextSign = prev[prev.length - 1];
-      setCurrentCard(nextSign);
+      setCurrentCard(prev[Math.random() * prev.length | 0]);
       setShowWebcam(false);
       setPrediction("");
 
