@@ -17,9 +17,4 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'dit826.settings')
 
 application = ProtocolTypeRouter({
     "http": get_asgi_application(),
-    "websocket": AuthMiddlewareStack(
-        URLRouter(
-            websocket_urlpatterns
-        )
-    ),
 })
