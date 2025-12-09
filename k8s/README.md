@@ -59,10 +59,6 @@ kubectl delete namespace team7
 kubectl delete -k .
 ```
 
-## To be resolved
-Because the project uses SQLite as it's current DB the true power of kubernetes can't be used at the moment. As the loadbalancing capabilities of using kubernetes can't be achieved with replicas < 2.
-
-
 
 
 
