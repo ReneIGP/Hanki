@@ -5,9 +5,33 @@ import { PredictionPanel } from "../components/PredictionPanel";
 import apiClient from "../cfg/api";
 
 export function Education() {
- const allSigns = [
-    "A","B","C","D","E","F","G","H","I","J","K","L","M",
-    "N","O","P","Q","R","S","T","U","V","W","X","Y","Z"
+  const allSigns = [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z",
   ];
   const [remainingSet, setRemainingSet] = useState<string[]>([...allSigns]);
   const [isLearning, setIsLearning] = useState<boolean>(false);
@@ -16,18 +40,45 @@ export function Education() {
   const [prediction, setPrediction] = useState<string>("");
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [landmarks, setLandmarks] = useState<number[][]>([
-    [],[],[],[],[],[],[],[],[],[],
-    [],[],[],[],[],[],[],[],[],[],
-    [],[],[],[],[],[],[],[],[],[],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
   ]);
 
   const handleLandmarksDetected = useCallback((landmarks: any) => {
     setLandmarks((prevLandmarks) => {
-        prevLandmarks.shift(); // remove oldest
-        prevLandmarks.push(landmarks);
-        
-        return [...prevLandmarks];
-    })
+      prevLandmarks.shift(); // remove oldest
+      prevLandmarks.push(landmarks);
+
+      return [...prevLandmarks];
+    });
   }, []);
 
   const pickNextSign = useCallback(() => {
@@ -39,7 +90,7 @@ export function Education() {
         return prev;
       }
 
-      setCurrentCard(prev[Math.random() * prev.length | 0]);
+      setCurrentCard(prev[(Math.random() * prev.length) | 0]);
       setShowWebcam(false);
       setPrediction("");
 
@@ -127,14 +178,13 @@ export function Education() {
   }, [isLearning, showWebcam, makePredictionRequest]);
 
   return (
-    <div className="min-h-screen h-screen bg-neutral-900 text-green-400 p-6 font-sans flex flex-col overflow-hidden">
+    <div className="min-h-screen h-screen p-6 font-sans flex flex-col overflow-hidden">
       <div className="max-w-[1400px] w-full mx-auto flex flex-col h-full">
-        <h1 className="text-4xl mb-6 text-center text-green-400">
-          Let's Start Learning!
-        </h1>
-
         {!isLearning ? (
-          <LearningStartScreen onStart={startLearning} />
+          <>
+            <h1 className="text-4xl text-center">Let's Start Learning!</h1>
+            <LearningStartScreen onStart={startLearning} />
+          </>
         ) : (
           <div className="w-full flex flex-row items-center justify-center gap-12 flex-1 max-h-[80vh]">
             {/* Flip Card */}
