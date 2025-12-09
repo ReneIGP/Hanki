@@ -147,11 +147,11 @@ export function Education() {
     if (record) {
       //clear landmarks for new recording
       setLandmarks([]);
-    }
-    else {
-        if (landmarks.length >= 30) {
-            makePredictionRequest();
-        }
+      setPrediction("Recording...");
+    } else if (landmarks.length >= 30) {
+      makePredictionRequest();
+    } else {
+      setPrediction("Insufficient Data");
     }
   }, [record]);
 
