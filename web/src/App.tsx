@@ -15,7 +15,7 @@ function App() {
         <AuthProvider>
             <BrowserRouter>
                 <Navigation />
-                <div className="p-8">
+                <div className="p-8 w-full h-dvh">
                     <Routes>
                         <Route path="/login" element={<Login />} />
                         <Route path="/signup" element={<Signup />} />
