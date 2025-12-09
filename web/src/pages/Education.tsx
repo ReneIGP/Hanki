@@ -1,15 +1,9 @@
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { LearningStartScreen } from "../components/LearningStartScreen";
 import { SignFlipCard } from "../components/SignFlipCard";
 import { PredictionPanel } from "../components/PredictionPanel";
 import apiClient from "../cfg/api";
 
-// we constantly store the "current" landmarks from the webcam while it is working
-// (so we can have predictions through whole stream if we want),
-// but only
-// make request through the socket when the user "signals" he is ready and made the sign
-// i really don't understand why we would do it any other way as you are going to be making at least
-// 20-100 requests that will not actually contain anything useful in terms of a "prediction"
 export function Education() {
  const allSigns = [
     "A","B","C","D","E","F","G","H","I","J","K","L","M",
