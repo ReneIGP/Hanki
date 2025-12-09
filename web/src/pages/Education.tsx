@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import { LearningStartScreen } from "../components/LearningStartScreen";
 import { SignFlipCard } from "../components/SignFlipCard";
 import { PredictionPanel } from "../components/PredictionPanel";
@@ -35,46 +35,16 @@ export function Education() {
   ];
   const [remainingSet, setRemainingSet] = useState<string[]>([...allSigns]);
   const [isLearning, setIsLearning] = useState<boolean>(false);
+  const [record, setRecord] = useState<boolean>(false);
   const [currentCard, setCurrentCard] = useState<string>("");
   const [showWebcam, setShowWebcam] = useState<boolean>(false);
   const [prediction, setPrediction] = useState<string>("");
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [landmarks, setLandmarks] = useState<number[][]>([
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-  ]);
+  const [landmarks, setLandmarks] = useState<number[][]>([]);
 
   const handleLandmarksDetected = useCallback((landmarks: any) => {
     setLandmarks((prevLandmarks) => {
-      prevLandmarks.shift(); // remove oldest
+      if (prevLandmarks.length >= 30) prevLandmarks.shift(); // remove oldest
       prevLandmarks.push(landmarks);
 
       return [...prevLandmarks];
@@ -125,11 +95,8 @@ export function Education() {
           const newRemaining = prev.slice(0, -1); // remove the last one
           return newRemaining;
         });
-      }
-
-      setTimeout(() => {
         pickNextSign();
-      }, 1500);
+      }
     } catch (error: any) {
       console.error("Error getting prediction:", error);
       setPrediction("Error");
@@ -166,8 +133,7 @@ export function Education() {
       if (event.code === "Space" && isLearning && showWebcam) {
         // prevent accidental scroll
         event.preventDefault();
-        // make request
-        makePredictionRequest();
+        setRecord((prev) => !prev);
       }
     };
 
@@ -176,6 +142,18 @@ export function Education() {
       window.removeEventListener("keydown", handleKeyPress);
     };
   }, [isLearning, showWebcam, makePredictionRequest]);
+
+  useEffect(() => {
+    if (record) {
+      //clear landmarks for new recording
+      setLandmarks([]);
+    }
+    else {
+        if (landmarks.length >= 30) {
+            makePredictionRequest();
+        }
+    }
+  }, [record]);
 
   return (
     <div className="min-h-screen h-screen p-6 font-sans flex flex-col overflow-hidden">
