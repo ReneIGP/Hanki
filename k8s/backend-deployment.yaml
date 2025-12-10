@@ -19,8 +19,8 @@ spec:
     spec:
       containers:
         - name: backend
-          image: team7-backend:latest
-          imagePullPolicy: Never
+          image: registry.git.chalmers.se/courses/dit826/2025/team7/backend
+          imagePullPolicy: Always
           ports:
             - containerPort: 8000
           env:
@@ -29,7 +29,7 @@ spec:
             - name: ALLOWED_HOSTS
               value: "*"
             - name: CORS_ALLOWED_ORIGINS
-              value: "http://localhost:5173"
+              value: "*"
           volumeMounts:
             - name: sqlite-storage
               mountPath: /app/persistent
