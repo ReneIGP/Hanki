@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { WebCam } from './Webcam';
+import { WebCam } from '../Webcam';
 
 interface DataCollectionProps {
   onDataCollected?: (data: any) => void;
@@ -13,42 +13,34 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
   const [messageType, setMessageType] = useState<'info' | 'success' | 'error'>('info');
   const [showDiscardPrompt, setShowDiscardPrompt] = useState(false);
   const [collectedCount, setCollectedCount] = useState(0);
+  const [handDetected, setHandDetected] = useState(false);
   
   const SEQ_LEN = 30;
-  const sequenceBufferRef = useRef<any[]>([]);
-  const currentLandmarksRef = useRef<any>(null);
+  const sequenceBufferRef = useRef<number[][]>([]);
   const isRecordingRef = useRef(false);
 
-  // Keep recording state in sync with ref for event handlers
   useEffect(() => {
     isRecordingRef.current = isRecording;
   }, [isRecording]);
 
-  // This callback runs on every frame from the webcam
-  const handleLandmarksDetected = useCallback((landmarks: Array<{ x: number, y: number, z: number }> | null) => {
-    // Always store the current landmarks
-    currentLandmarksRef.current = landmarks;
+  const handleLandmarksDetected = useCallback((landmarks: number[]) => {
+    setHandDetected(true);
     
-    // Only add to buffer if we're actively recording
-    if (!isRecordingRef.current || !landmarks || landmarks.length !== 21) {
+    if (!isRecordingRef.current || landmarks.length !== 63) {
       return;
     }
     
-    // Convert landmarks to the format we need: array of [x, y, z] values
-    const landmarkArray = landmarks.flatMap(lm => [lm.x, lm.y, lm.z]);
-    
-    sequenceBufferRef.current.push(landmarkArray);
+    sequenceBufferRef.current.push(landmarks);
     setFrameCount(sequenceBufferRef.current.length);
   }, []);
 
-  const processSequence = (buffer: any[]) => {
+  const processSequence = (buffer: number[][]) => {
     const bufferLen = buffer.length;
 
     if (bufferLen === 0) {
       return [];
     }
 
-    // If buffer is shorter than needed, interpolate
     if (bufferLen < SEQ_LEN) {
       const interpolated = interpolateSequence(buffer, SEQ_LEN);
       setMessage(`Interpolated sequence from ${bufferLen} to ${SEQ_LEN} frames.`);
@@ -56,20 +48,18 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       return interpolated;
     }
 
-    // If buffer is longer but within acceptable range, downsample
     if (bufferLen > SEQ_LEN && bufferLen <= 2 * SEQ_LEN) {
       const step = bufferLen / SEQ_LEN;
-      const newBuffer = [];
+      const downsampled = [];
       for (let i = 0; i < SEQ_LEN; i++) {
         const index = Math.floor(i * step);
-        newBuffer.push(buffer[index]);
+        downsampled.push(buffer[index]);
       }
       setMessage(`Downsampled sequence from ${bufferLen} to ${SEQ_LEN} frames.`);
       setMessageType('info');
-      return newBuffer;
+      return downsampled;
     }
 
-    // If buffer is too long, reject it
     if (bufferLen > 2 * SEQ_LEN) {
       setMessage(`Too many frames (${bufferLen}). Maximum is ${2 * SEQ_LEN}. Sequence discarded.`);
       setMessageType('error');
@@ -79,7 +69,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
     return buffer;
   };
 
-  const interpolateSequence = (sequence: any[], targetLen: number) => {
+  const interpolateSequence = (sequence: number[][], targetLen: number) => {
     const currentLen = sequence.length;
     if (currentLen === targetLen) return sequence;
 
@@ -93,8 +83,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       const lowerFrame = sequence[lowerIndex];
       const upperFrame = sequence[upperIndex];
 
-      // Interpolate each value in the frame
-      const interpolatedFrame = lowerFrame.map((val: number, idx: number) => 
+      const interpolatedFrame = lowerFrame.map((val, idx) => 
         (1 - weight) * val + weight * upperFrame[idx]
       );
 
@@ -104,37 +93,6 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
     return interpolated;
   };
 
-  const extractLandmarkVectors = (frame: number[]) => {
-    // frame is already flattened: [x0, y0, z0, x1, y1, z1, ..., x20, y20, z20]
-    // Convert to array of coordinates
-    const coords = [];
-    for (let i = 0; i < frame.length; i += 3) {
-      coords.push([frame[i], frame[i + 1], frame[i + 2]]);
-    }
-
-    // Calculate hand width using landmarks 5 and 17
-    const p1 = coords[5];
-    const p2 = coords[17];
-    const handWidth = Math.sqrt(
-      Math.pow(p2[0] - p1[0], 2) + 
-      Math.pow(p2[1] - p1[1], 2) + 
-      Math.pow(p2[2] - p1[2], 2)
-    );
-
-    // Calculate vectors between all pairs of landmarks
-    const vectors = [];
-    for (let i = 0; i < 21; i++) {
-      const [xi, yi, zi] = coords[i];
-      for (let j = i + 1; j < 21; j++) {
-        const [xj, yj, zj] = coords[j];
-        vectors.push((xj - xi) / handWidth);
-        vectors.push((yj - yi) / handWidth);
-        vectors.push((zj - zi) / handWidth);
-      }
-    }
-    return vectors;
-  };
-
   const handleStartStopRecording = () => {
     if (!label.trim()) {
       setMessage('Please enter a label before recording.');
@@ -142,21 +100,19 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       return;
     }
 
+    if (!handDetected) {
+      setMessage('No hand detected! Please show your hand to the camera.');
+      setMessageType('error');
+      return;
+    }
+
     if (!isRecording) {
-      // Start recording
-      if (!currentLandmarksRef.current) {
-        setMessage('No hand detected! Please show your hand to the camera.');
-        setMessageType('error');
-        return;
-      }
-      
       setIsRecording(true);
       sequenceBufferRef.current = [];
       setFrameCount(0);
       setMessage('Recording started. Make your sign and hold it!');
       setMessageType('info');
     } else {
-      // Stop recording
       setIsRecording(false);
       setMessage('Recording stopped. Processing...');
       setMessageType('info');
@@ -185,15 +141,9 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       return;
     }
 
-    // Convert each frame's landmarks to vectors
-    const processedSequence = buffer.map(frame => extractLandmarkVectors(frame));
-    
-    // Flatten all frames into a single array
-    const flattened = processedSequence.flat();
-    
     const data = {
       label: label.trim(),
-      data: flattened,
+      data: buffer.flat(),
       frameCount: buffer.length,
       timestamp: new Date().toISOString()
     };
@@ -284,7 +234,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
           Samples Collected: {collectedCount} | 
           Frames: {frameCount}/{SEQ_LEN} | 
           {isRecording ? ' 🔴 RECORDING' : ' ⚪ READY'}
-          {currentLandmarksRef.current ? ' | ✓ Hand Detected' : ' | ✗ No Hand'}
+          {handDetected ? ' | ✓ Hand Detected' : ' | ✗ No Hand'}
         </div>
 
         <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
