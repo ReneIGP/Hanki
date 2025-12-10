@@ -14,14 +14,71 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
   const [showDiscardPrompt, setShowDiscardPrompt] = useState(false);
   const [collectedCount, setCollectedCount] = useState(0);
   const [handDetected, setHandDetected] = useState(false);
+  const [collectedData, setCollectedData] = useState<any[]>([]);
   
   const SEQ_LEN = 30;
+  const NUM_LANDMARKS = 21;
+  const NUM_PAIRS = (NUM_LANDMARKS * (NUM_LANDMARKS - 1)) / 2; // 210 pairs
+  const FEATURES_PER_PAIR = 3; // dx, dy, dz
+  const FEATURES_PER_FRAME = NUM_PAIRS * FEATURES_PER_PAIR; // 630 features per frame
+  
   const sequenceBufferRef = useRef<number[][]>([]);
   const isRecordingRef = useRef(false);
 
   useEffect(() => {
     isRecordingRef.current = isRecording;
   }, [isRecording]);
+
+  // Extract landmark vectors with pairwise distances (matching Python implementation)
+  const extractLandmarkVectors = useCallback((landmarks: number[]): number[] => {
+    if (landmarks.length !== 63) return [];
+
+    // Convert flat array back to coordinate objects
+    const coords: Array<{x: number, y: number, z: number}> = [];
+    for (let i = 0; i < NUM_LANDMARKS; i++) {
+      coords.push({
+        x: landmarks[i * 3],
+        y: landmarks[i * 3 + 1],
+        z: landmarks[i * 3 + 2]
+      });
+    }
+
+    // Calculate hand width (distance between landmarks 5 and 17)
+    const p1 = coords[5];
+    const p2 = coords[17];
+    const handWidth = Math.sqrt(
+      Math.pow(p2.x - p1.x, 2) +
+      Math.pow(p2.y - p1.y, 2) +
+      Math.pow(p2.z - p1.z, 2)
+    );
+
+    // Avoid division by zero
+    if (handWidth === 0) return [];
+
+    const vectors: number[] = [];
+
+    // Calculate pairwise distances between all landmarks
+    for (let i = 0; i < NUM_LANDMARKS; i++) {
+      const xi = coords[i].x;
+      const yi = coords[i].y;
+      const zi = coords[i].z;
+
+      for (let j = i + 1; j < NUM_LANDMARKS; j++) {
+        const xj = coords[j].x;
+        const yj = coords[j].y;
+        const zj = coords[j].z;
+
+        // Calculate normalized differences
+        const dx = (xj - xi) / handWidth;
+        const dy = (yj - yi) / handWidth;
+        const dz = (zj - zi) / handWidth;
+
+        vectors.push(dx, dy, dz);
+      }
+    }
+
+    return vectors;
+  }, []);
 
   const handleLandmarksDetected = useCallback((landmarks: number[]) => {
     setHandDetected(true);
@@ -30,9 +87,14 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       return;
     }
     
-    sequenceBufferRef.current.push(landmarks);
-    setFrameCount(sequenceBufferRef.current.length);
-  }, []);
+    // Extract pairwise distance vectors
+    const vectors = extractLandmarkVectors(landmarks);
+    
+    if (vectors.length === FEATURES_PER_FRAME) {
+      sequenceBufferRef.current.push(vectors);
+      setFrameCount(sequenceBufferRef.current.length);
+    }
+  }, [extractLandmarkVectors]);
 
   const processSequence = (buffer: number[][]) => {
     const bufferLen = buffer.length;
@@ -143,7 +205,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
 
     const data = {
       label: label.trim(),
-      data: buffer.flat(),
+      data: buffer,
       frameCount: buffer.length,
       timestamp: new Date().toISOString()
     };
@@ -152,6 +214,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       onDataCollected(data);
     }
 
+    setCollectedData(prev => [...prev, data]);
     setMessage(`✓ Saved sequence for label: ${label}`);
     setMessageType('success');
     setCollectedCount(prev => prev + 1);
@@ -178,6 +241,58 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
     setShowDiscardPrompt(false);
   };
 
+  const exportToCSV = () => {
+    if (collectedData.length === 0) {
+      setMessage('No data to export. Collect some samples first.');
+      setMessageType('error');
+      return;
+    }
+
+    // Generate CSV header matching Python format
+    const header: string[] = [];
+    
+    // Generate column names for each frame and each pair
+    for (let frame = 0; frame < SEQ_LEN; frame++) {
+      for (let i = 0; i < NUM_LANDMARKS; i++) {
+        for (let j = i + 1; j < NUM_LANDMARKS; j++) {
+          header.push(`frame${frame}_dx_${i}_${j}`);
+          header.push(`frame${frame}_dy_${i}_${j}`);
+          header.push(`frame${frame}_dz_${i}_${j}`);
+        }
+      }
+    }
+    
+    // Add label column at the end
+    header.push('label');
+    
+    // Generate CSV rows
+    const rows = collectedData.map(item => {
+      // Flatten the sequence buffer (30 frames × 630 features = 18,900 values)
+      const flattened: number[] = [];
+      for (const frame of item.data) {
+        flattened.push(...frame);
+      }
+      
+      // Add label at the end
+      return [...flattened, item.label].join(',');
+    });
+
+    const csv = [header.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    
+    link.setAttribute('href', url);
+    link.setAttribute('download', `landmarks_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    setMessage(`✓ Exported ${collectedData.length} samples to CSV (${SEQ_LEN} frames × ${FEATURES_PER_FRAME} features per sample)`);
+    setMessageType('success');
+  };
+
   // Keyboard controls
   useEffect(() => {
     const handleKeyPress = (event: KeyboardEvent) => {
@@ -197,7 +312,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
     return () => {
       window.removeEventListener('keydown', handleKeyPress);
     };
-  }, [label, isRecording, showDiscardPrompt]);
+  }, [label, isRecording, showDiscardPrompt, handDetected]);
 
   return (
     <div style={{ padding: '2rem' }}>
@@ -267,6 +382,22 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
           >
             Reset
           </button>
+
+          <button
+            onClick={exportToCSV}
+            disabled={collectedCount === 0}
+            style={{
+              padding: '0.75rem 1.5rem',
+              background: collectedCount === 0 ? '#ccc' : '#2196F3',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: collectedCount === 0 ? 'not-allowed' : 'pointer',
+              fontWeight: 'bold'
+            }}
+          >
+            Export to CSV ({collectedCount})
+          </button>
         </div>
       </div>
 
@@ -294,7 +425,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
           borderRadius: '4px'
         }}>
           <p style={{ marginTop: 0, fontWeight: 'bold' }}>
-            Sequence captured! ({SEQ_LEN} frames)
+            Sequence captured! ({SEQ_LEN} frames with {FEATURES_PER_FRAME} features each)
           </p>
           <div style={{ display: 'flex', gap: '1rem' }}>
             <button
@@ -332,6 +463,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
         <WebCam 
           onLandmarksDetected={handleLandmarksDetected}
           isActive={true}
+          drawLandmarks={true}
         />
       </div>
 
@@ -351,11 +483,8 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
           <li>Press SPACE again to stop recording</li>
           <li>Press S to Save or D to Discard the sequence</li>
           <li>Repeat to collect multiple samples of the same sign</li>
+          <li>Export to CSV when done - format matches Python training script</li>
         </ol>
-        <p style={{ marginTop: '0.5rem', color: '#666', fontSize: '0.85rem' }}>
-          <strong>Tip:</strong> The system will automatically adjust if you record too few or too many frames 
-          (between {SEQ_LEN} and {2 * SEQ_LEN} frames).
-        </p>
       </div>
     </div>
   );
