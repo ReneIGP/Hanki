@@ -1,5 +1,6 @@
 # Team 7 ASL Prediction app
 
+To access deployed app visit http://34.88.161.175/
 # ml
 
 # full-stack
