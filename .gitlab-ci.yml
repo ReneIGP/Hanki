@@ -12,6 +12,7 @@ services:
 
 stages:
   - build
+  - test
 
 # Display information before we start the build.
 before_script:
@@ -66,3 +67,26 @@ build-backend:
         - server/**/*
         - .gitlab-ci.yml
 
+test-backend:
+  tags:
+    - docker-build
+  stage: test
+  needs:
+    - build-backend
+  script:
+    - echo "Running backend tests inside Docker image"
+    - docker pull $BACKEND_IMAGE
+    - docker run --rm $BACKEND_IMAGE python manage.py test
+  rules:
+  # Checks if a MR exists, if so RUN
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - server/**/*
+        - .gitlab-ci.yml
+  # If MR exist for the branch, STOP(For that branch, prevents duplicate jobs)
+    - if: $CI_OPEN_MERGE_REQUESTS
+      when: never
+  # Fallback to if its a normal branch push without MR, RUN
+    - changes:
+        - server/**/*
+        - .gitlab-ci.yml
