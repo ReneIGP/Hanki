@@ -46,7 +46,7 @@ build-frontend:
         - web/**/*
         - .gitlab-ci.yml
 
-.build-backend:
+build-backend:
   tags:
     - docker-build
   stage: build
