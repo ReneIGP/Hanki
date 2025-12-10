@@ -93,6 +93,8 @@ test-backend:
         - .gitlab-ci.yml
 
 cloud-deploy:
+  tags:
+    - docker-build
   stage: deploy
   image:
     name: bitnami/kubectl:latest
