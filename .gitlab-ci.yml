@@ -112,8 +112,8 @@ cloud-deploy:
     - kubectl rollout restart deployment/frontend -n team7
     
     # Verify rollout status
-    - kubectl rollout status deployment/backend -n team7 --timeout=60s
-    - kubectl rollout status deployment/frontend -n team7 --timeout=60s
+    - kubectl rollout status deployment/backend -n team7 --timeout=300s
+    - kubectl rollout status deployment/frontend -n team7 --timeout=300s
   rules:
     - when: manual
     #- if: $CI_COMMIT_BRANCH == "main"

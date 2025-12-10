@@ -17,9 +17,11 @@ spec:
       labels:
         app: backend
     spec:
+      imagePullSecrets:
+        - name: gitlab-auth
       containers:
         - name: backend
-          image: registry.git.chalmers.se/courses/dit826/2025/team7/backend
+          image: registry.git.chalmers.se/courses/dit826/2025/team7/backend:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8000
