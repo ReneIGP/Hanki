@@ -13,12 +13,12 @@ export function FlipCard({ isFlipped, frontContent, backContent}: FlipCardProper
                 }`}
             >
                 {/* Front */}
-                <div className="absolute w-full h-full backface-hidden bg-gray-900 border-3 border-green-500 rounded-3xl flex items-center justify-center shadow-[0_0_30px_rgba(0,255,0,0.5)]">
+                <div className="absolute w-full h-full backface-hidden border-3 border-green-500 rounded-3xl flex items-center justify-center shadow-[0_0_30px_rgba(0,255,0,0.5)]">
                     {frontContent}
                 </div>
 
                 {/* Back */}
-                <div className="absolute w-full h-full backface-hidden rotate-y-180 bg-gray-900 border-3 border-green-500 rounded-3xl overflow-hidden shadow-[0_0_30px_rgba(0,255,0,0.5)]">
+                <div className="absolute w-full h-full backface-hidden rotate-y-180 border-3 border-green-500 rounded-3xl overflow-hidden shadow-[0_0_30px_rgba(0,255,0,0.5)]">
                     {backContent}
                 </div>
             </div>
