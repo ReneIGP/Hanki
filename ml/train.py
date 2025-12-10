@@ -1,73 +1,170 @@
 import os
+import pickle
 from datetime import datetime
+
 import pandas as pd
-import numpy as np
-import tensorflow as tf
+import torch
+import torch.nn as nn
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
-import pickle
-import argparse
+from torch.utils.data import DataLoader, Dataset
 
-parser = argparse.ArgumentParser(description="Train ASL landmark classifier.")
-parser.add_argument("--epochs", type=int, default=30, help="Number of training epochs (default: 30)")
-parser.add_argument("--data", type=str, default="landmarks.csv", help="Path to CSV data file (default: landmarks.csv)")
-parser.add_argument("--models_dir", type=str, default="models", help="Directory to save models (default: models)")
-parser.add_argument("--batch_size", type=int, default=32, help="Batch size for training (default: 32)")
-parser.add_argument("--test_size", type=float, default=0.2, help="Test set fraction (default: 0.2)")
-args = parser.parse_args()
+# config
+EPOCHS = 12
+BATCH_SIZE = 32
+TEST_SIZE = 0.2
+MODELS_DIR = "models"
+SEQ_LEN = 30
+FRAME_FEATURES = 630
+INPUT_SIZE = FRAME_FEATURES
+HIDDEN_SIZE = 128
+NUM_LAYERS = 1
 
-epochs = args.epochs
-data = pd.read_csv(args.data)
-models_dir = args.models_dir
-batch_size = args.batch_size
-test_size = args.test_size
+os.makedirs(MODELS_DIR, exist_ok=True)
 
-features = data.drop("label", axis=1).values
-labels = data["label"].values
 
-# encode labels to numbers
-label_encoder = LabelEncoder()
-labels_num = label_encoder.fit_transform(labels)
+# dataset
+class GestureDataset(Dataset):
+    def __init__(self, X, y):
+        # convert input features to PyTorch tensor type float32
+        self.X = torch.tensor(X, dtype=torch.float32)
+        # convert labels to PyTorch tensor type long (for classification)
+        self.y = torch.tensor(y, dtype=torch.long)
 
-num_classes = len(set(labels))
+    def __len__(self):
+        # return the number of samples in the dataset
+        return len(self.X)
 
-X_train, X_test, y_train, y_test = train_test_split(
-    features, labels_num, test_size=test_size, random_state=42, shuffle=True, stratify=labels_num
-)
-# variable to dynamically get the num of features from the data
-input_shape = features.shape[1]
+    def __getitem__(self, idx):
+        # get the features and label for the sample at index idx
+        x_item = self.X[idx]
+        y_item = self.y[idx]
+        return x_item, y_item
 
-model = tf.keras.Sequential()
-model.add(tf.keras.layers.Input(shape=(input_shape,))) 
-model.add(tf.keras.layers.Dense(128, activation="relu"))
-model.add(tf.keras.layers.Dense(64, activation="relu"))
-model.add(tf.keras.layers.Dense(len(label_encoder.classes_), activation="softmax"))
 
-model.compile(
-    optimizer="adam",
-    loss="sparse_categorical_crossentropy",
-    metrics=["accuracy"]
-)
+# model
+class GestureLSTM(nn.Module):
+    def __init__(self, input_size, hidden_size, num_classes, num_layers=1):
+        # call the parent class (nn.Module) constructor
+        super().__init__()
+        # create an LSTM layer
+        self.lstm = nn.LSTM(
+            input_size=input_size,
+            hidden_size=hidden_size,
+            batch_first=True,
+            num_layers=num_layers,
+        )
+        # create a fully connected layer for classification
+        self.fc = nn.Linear(hidden_size, num_classes)
 
-model.summary()
+    def forward(self, x):
+        # pass the input through the LSTM layer
+        lstm_output, _ = self.lstm(x)
+        # take the output from the last time step
+        last_time_step = lstm_output[:, -1, :]
+        # pass the last time step output through the fully connected layer
+        output = self.fc(last_time_step)
+        return output
 
-history = model.fit(
-    X_train, y_train,
-    epochs=epochs,
-    batch_size=batch_size,
-    validation_data=(X_test, y_test)
-)
 
-test_loss, test_acc = model.evaluate(X_test, y_test)
-print("Test accuracy:", round(test_acc, 4))
+def load_data(csv_path):
+    # read the CSV file into a pandas DataFrame
+    data = pd.read_csv(csv_path)
+    # get all columns except the last one as features
+    feature_columns = data.columns[:-1]
+    features = data[feature_columns].values
+    # reshape features to have shape (number of samples, sequence length, features per frame)
+    features = features.reshape(-1, SEQ_LEN, FRAME_FEATURES)
+    # get the last column as labels
+    label_column = data.columns[-1]
+    labels = data[label_column].values
+    return features, labels
 
-os.makedirs(models_dir, exist_ok=True)
-timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-model_path = f"{models_dir}/asl_model_{num_classes}classes_{epochs}epochs_{timestamp}.keras"
-model.save(model_path)
-print("Saved: ", model_path)
 
-encoder_path = model_path.replace('.keras', '_label_encoder.pkl')
-with open(encoder_path, "wb") as f:
-    pickle.dump(label_encoder, f)
-print("Saved label encoder:", encoder_path)
+def encode_labels(labels):
+    # create a label encoder object
+    encoder = LabelEncoder()
+    # fit the encoder to the labels and transform them into numbers
+    labels_encoded = encoder.fit_transform(labels)
+    # return the encoded labels and the encoder object
+    return labels_encoded, encoder
+
+
+def get_data_loaders(features, labels_encoded):
+    X_train, X_test, y_train, y_test = train_test_split(
+        features, labels_encoded, test_size=TEST_SIZE, random_state=42
+    )
+    # create the training data loader
+    train_dataset = GestureDataset(X_train, y_train)
+    train_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True)
+
+    # create the testing data loader
+    test_dataset = GestureDataset(X_test, y_test)
+    test_loader = DataLoader(test_dataset, batch_size=BATCH_SIZE)
+
+    # count the number of unique classes
+    num_classes = len(set(labels_encoded))
+    return train_loader, test_loader, num_classes
+
+
+def train(model, train_loader, criterion, optimizer, epochs):
+    # set the model to training mode
+    model.train()
+    # loop over each epoch
+    for epoch in range(epochs):
+        # loop over each batch of data
+        for X_batch, y_batch in train_loader:
+            # clear previous gradients
+            optimizer.zero_grad()
+            # make predictions using the model
+            outputs = model(X_batch)
+            # calculate the loss between predictions and true labels
+            loss = criterion(outputs, y_batch)
+            # compute gradients for all model parameters
+            loss.backward()
+            # update model parameters using the optimizer
+            optimizer.step()
+
+        print("Epoch {}/{} - Loss: {:.4f}".format(epoch + 1, epochs, loss.item()))
+
+
+def save_model_and_encoder(model, encoder, num_classes, epochs):
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    model_path = (
+        MODELS_DIR
+        + "/gesture_lstm_"
+        + str(num_classes)
+        + "classes_"
+        + str(epochs)
+        + "epochs_"
+        + timestamp
+        + ".pt"
+    )
+    torch.save(model.state_dict(), model_path)
+    print("Saved:", model_path)
+
+    encoder_path = model_path.replace(".pt", "_label_encoder.pkl")
+    with open(encoder_path, "wb") as f:
+        pickle.dump(encoder, f)
+    print("Saved label encoder:", encoder_path)
+
+
+def main():
+    features, labels = load_data("landmarks.csv")
+    labels_encoded, label_encoder = encode_labels(labels)
+
+    train_loader, test_loader, num_classes = get_data_loaders(features, labels_encoded)
+    model = GestureLSTM(INPUT_SIZE, HIDDEN_SIZE, num_classes, num_layers=NUM_LAYERS)
+
+    # set loss function
+    criterion = nn.CrossEntropyLoss()
+
+    # set optimizer
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+
+    train(model, train_loader, criterion, optimizer, EPOCHS)
+    save_model_and_encoder(model, label_encoder, num_classes, EPOCHS)
+
+
+if __name__ == "__main__":
+    main()
