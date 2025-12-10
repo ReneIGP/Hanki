@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import "../components/AdminDashboard.css";
-import FileUploader from '../components/FileUploader';
-import ModelPerformanceMetrics from '../components/ModelPerformanceMetrics';
-import Retraining from '../components/ReTrainingPanel'; 
+import "../components/admin/AdminDashboard.css";
+import FileUploader from '../components/admin/FileUploader';
+import ModelPerformanceMetrics from '../components/admin/ModelPerformanceMetrics';
+import Retraining from '../components/admin/ReTrainingPanel'; 
+import DataCollection from "@/components/admin/DataCollect";
 import { getModels, type TrainedModel, activateModel, trainModel, deleteModel } from "../services/models";
 
 
@@ -145,6 +146,7 @@ export default function AdminDashboard() {
                     <button onClick={() => setActiveTab("model Control")}>Model Control</button>
                     <button onClick={() => setActiveTab("data Control")}>Data Control</button>
                     <button onClick={() => setActiveTab("retraining")}>Retraining</button>
+                    <button onClick={() => setActiveTab("data collection")}>Data Collection</button>
                 </div>
             </aside>
 
@@ -249,6 +251,12 @@ export default function AdminDashboard() {
                 {activeTab === "data Control" && (
                     <div className="data-tab">
                         <FileUploader onUpload={handleTrainModel} />
+                    </div>
+                )}
+
+                   {activeTab === "data collection" && (
+                    <div className="data-collection-tab">
+                        <DataCollection/>
                     </div>
                 )}
             </main>
