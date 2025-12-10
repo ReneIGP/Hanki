@@ -11,11 +11,13 @@ interface WebCamProperties {
     landmarks: Array<number>
   ) => void;
   isActive?: boolean;
+  drawLandmarks?: boolean;
 }
 
 export function WebCam({
   onLandmarksDetected,
   isActive = false,
+  drawLandmarks = false,
 }: WebCamProperties) {
   const webcamRef = useRef<Webcam | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -67,24 +69,113 @@ export function WebCam({
     }
   }, []);
 
+  /* Draw landmarks on canvas with proper coordinate mapping */
+  const drawLandmarksOnCanvas = useCallback((landmarks: Array<Point>) => {
+    if (!canvasRef.current || !webcamRef.current?.video) return;
+
+    const canvas = canvasRef.current;
+    const video = webcamRef.current.video;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // Get the actual video dimensions
+    const videoWidth = video.videoWidth;
+    const videoHeight = video.videoHeight;
+    
+    // Get the displayed canvas dimensions
+    const displayWidth = canvas.offsetWidth;
+    const displayHeight = canvas.offsetHeight;
+
+    if (!videoWidth || !videoHeight || !displayWidth || !displayHeight) return;
+
+    // Set canvas internal resolution to match display size for crisp rendering
+    if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
+      canvas.width = displayWidth;
+      canvas.height = displayHeight;
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Calculate scaling factors from normalized coordinates (0-1) to canvas pixels
+    // Landmarks are in normalized coordinates relative to the video frame
+    const scaleX = displayWidth;
+    const scaleY = displayHeight;
+
+    // Hand landmark connections (MediaPipe hand model)
+    const connections = [
+      // Thumb
+      [0, 1], [1, 2], [2, 3], [3, 4],
+      // Index finger
+      [0, 5], [5, 6], [6, 7], [7, 8],
+      // Middle finger
+      [0, 9], [9, 10], [10, 11], [11, 12],
+      // Ring finger
+      [0, 13], [13, 14], [14, 15], [15, 16],
+      // Pinky
+      [0, 17], [17, 18], [18, 19], [19, 20],
+      // Palm
+      [5, 9], [9, 13], [13, 17]
+    ];
+
+    // Draw connections
+    ctx.strokeStyle = "#00FF00";
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+
+    connections.forEach(([start, end]) => {
+      const a = landmarks[start];
+      const b = landmarks[end];
+      if (!a || !b) return;
+
+      ctx.beginPath();
+      ctx.moveTo(a.x * scaleX, a.y * scaleY);
+      ctx.lineTo(b.x * scaleX, b.y * scaleY);
+      ctx.stroke();
+    });
+
+    // Draw landmark points
+    landmarks.forEach((lm, index) => {
+      const x = lm.x * scaleX;
+      const y = lm.y * scaleY;
+
+      // Draw larger point for wrist (index 0)
+      const radius = index === 0 ? 6 : 5;
+      
+      // Outer circle (white border)
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.arc(x, y, radius + 1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Inner circle (red)
+      ctx.fillStyle = "#FF0000";
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }, []);
 
   //detect one hand on the screen each video frame
   const detectHands = useCallback(() => {
     try {
       // check if everything is ready
-      if (!handLandmarker.current || !webcamRef.current || !webcamRef.current.video) return;
+      if (!handLandmarker.current) {
+        if (isTracking) animationFrameRef.current = requestAnimationFrame(detectHands);
+        return;
+      }
 
       // set the camera output to this variable
-      const video = webcamRef.current.video;
+      const video = webcamRef.current?.video;
 
       // check whether we have frames to track
       if (!video || video.readyState !== video.HAVE_ENOUGH_DATA) {
+        if (isTracking) animationFrameRef.current = requestAnimationFrame(detectHands);
         return;
       }
 
       // do not track the same frames twice or more by keeping track of last frame timestamp
       if (video.currentTime === lastVideoTime.current) {
-        animationFrameRef.current = requestAnimationFrame(detectHands);
+        if (isTracking) animationFrameRef.current = requestAnimationFrame(detectHands);
         return;
       }
 
@@ -96,12 +187,19 @@ export function WebCam({
         results = handLandmarker.current.detectForVideo(video, startTimeMs);
       } catch (err: any) {
         console.error("HandLandmarker detectForVideo failed:", err);
-        animationFrameRef.current = requestAnimationFrame(detectHands);
+        if (isTracking) animationFrameRef.current = requestAnimationFrame(detectHands);
         return;
       }
 
       if (!results || results.landmarks.length === 0) {
-        animationFrameRef.current = requestAnimationFrame(detectHands);
+        // Clear canvas when no hand is detected
+        if (drawLandmarks && canvasRef.current) {
+          const ctx = canvasRef.current.getContext("2d");
+          if (ctx) {
+            ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+          }
+        }
+        if (isTracking) animationFrameRef.current = requestAnimationFrame(detectHands);
         return;
       }
 
@@ -109,8 +207,20 @@ export function WebCam({
 
       // check if we have full 21 points for valid prediction;
       if (!rawData || rawData.length !== 21) {
-        animationFrameRef.current = requestAnimationFrame(detectHands);
+        // Clear canvas when invalid hand data
+        if (drawLandmarks && canvasRef.current) {
+          const ctx = canvasRef.current.getContext("2d");
+          if (ctx) {
+            ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+          }
+        }
+        if (isTracking) animationFrameRef.current = requestAnimationFrame(detectHands);
         return;
+      }
+
+      // Draw landmarks if enabled
+      if (drawLandmarks) {
+        drawLandmarksOnCanvas(rawData);
       }
 
       const processed = rawData.flatMap((point: Point) => {
@@ -118,14 +228,17 @@ export function WebCam({
       })
 
       onLandmarksDetected(processed);
+
+      if (isTracking) {
+        animationFrameRef.current = requestAnimationFrame(detectHands);
+      }
     } catch (err: any) {
       console.error("Unexpected error during hand detection:", err);
+      if (isTracking) {
+        animationFrameRef.current = requestAnimationFrame(detectHands);
+      }
     }
-
-    if (isTracking) {
-      animationFrameRef.current = requestAnimationFrame(detectHands);
-    }
-  }, [isTracking, onLandmarksDetected]);
+  }, [isTracking, onLandmarksDetected, drawLandmarks, drawLandmarksOnCanvas]);
 
   // sync tracking of the hand to only be when the webcam is active
   useEffect(() => {
@@ -185,14 +298,14 @@ export function WebCam({
 
       <canvas
         ref={canvasRef}
-        width={800}
-        height={600}
         style={{
           position: "absolute",
           top: 0,
           left: 0,
+          width: "100%",
+          height: "100%",
           pointerEvents: "none",
-          display: "none",
+          display: drawLandmarks ? "block" : "none",
         }}
       />
     </div>
