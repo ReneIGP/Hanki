@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './Retraining.css';
+import apiClient from '@/cfg/api';
 
 interface Model {
   id: number;
@@ -23,9 +24,8 @@ export default function Retraining() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('http://localhost:8000/api/models/')
-      .then(res => res.json())
-      .then(data => setModels(data.models || []))
+     apiClient.get('/api/models/')
+      .then(res => setModels(res.data.models || []))
       .catch(err => console.error("Failed to load models", err));
   }, []);
 
@@ -42,20 +42,10 @@ export default function Retraining() {
     formData.append('epochs', epochs.toString());
 
     try {
-      const response = await fetch(`http://localhost:8000/api/models/${selectedModel.id}/retrain/`, {
-        method: 'POST',
-        body: formData,
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setResult(data);
-      } else {
-        setError(data.error || 'Retraining failed');
-      }
+      const response = await apiClient.post(`/api/models/${selectedModel.id}/retrain/`, formData);
+      setResult(response.data);
     } catch (err: any) {
-      setError(err.message || 'Network error occurred');
+      setError(err.response?.data?.error || err.message || 'Network error occurred');
     } finally {
       setLoading(false);
     }
