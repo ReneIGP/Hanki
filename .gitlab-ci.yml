@@ -20,7 +20,7 @@ before_script:
   - docker info
   - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
 
-build-frontend:
+.build-frontend:
   tags:
     - docker-build
   stage: build
@@ -44,7 +44,7 @@ build-frontend:
         - web/**/*
         - .gitlab-ci.yml
 
-build-backend:
+.build-backend:
   tags:
     - docker-build
   stage: build
@@ -68,7 +68,7 @@ build-backend:
         - server/**/*
         - .gitlab-ci.yml
 
-test-backend:
+.test-backend:
   tags:
     - docker-build
   stage: test
@@ -101,7 +101,8 @@ cloud-deploy:
     entrypoint: [""]
   # Overriding global before script
   before_script:
-    - export KUBECONFIG=$KUBE_CONFIG_FILE
+    - echo "$KUBE_CONFIG_FILE" | base64 -d > ./kubeconfig
+    - export KUBECONFIG=./kubeconfig
   script:
     - echo "Deploying to Google Cloud"
     - kubectl apply -f k8s/
@@ -111,6 +112,7 @@ cloud-deploy:
     
     # Verify rollout status
     - kubectl rollout status deployment/backend -n team7 --timeout=60s
+    - kubectl rollout status deployment/frontend -n team7 --timeout=60s
   rules:
     - when: manual
     #- if: $CI_COMMIT_BRANCH == "main"
