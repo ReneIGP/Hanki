@@ -1,0 +1,121 @@
+image: docker:24.0.5
+
+variables:
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_TLS_CERTDIR: ""
+  BACKEND_IMAGE: $CI_REGISTRY_IMAGE/backend:latest
+  FRONTEND_IMAGE: $CI_REGISTRY_IMAGE/frontend:latest
+
+services:
+  - name: docker:24.0.5-dind
+    command: ["--experimental"]
+
+stages:
+  - build
+  - test
+  - deploy
+
+# Display information before we start the build.
+before_script:
+  - docker info
+  - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+
+build-frontend:
+  tags:
+    - docker-build
+  stage: build
+  script:
+    - echo "Building frontend"
+    - cd web
+    # Needed for the deployment
+    - echo "VITE_API_BASE_URL=http://34.88.162.37" > .env
+    - docker pull $FRONTEND_IMAGE || true
+    - docker build --cache-from $FRONTEND_IMAGE -t $FRONTEND_IMAGE .
+    - docker push $FRONTEND_IMAGE
+  rules:
+  # Checks if a MR exists, if so RUN
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - web/**/*
+        - .gitlab-ci.yml
+  # If MR exist for the branch, STOP(For that branch, prevents duplicate jobs)
+    - if: $CI_OPEN_MERGE_REQUESTS
+      when: never
+  # Fallback to if its a normal branch push without MR, RUN
+    - changes:
+        - web/**/*
+        - .gitlab-ci.yml
+
+build-backend:
+  tags:
+    - docker-build
+  stage: build
+  script:
+    - echo "Building backend"
+    - cd server
+    - docker pull $BACKEND_IMAGE || true
+    - docker build --cache-from $BACKEND_IMAGE -t $BACKEND_IMAGE .
+    - docker push $BACKEND_IMAGE
+  rules:
+  # Checks if a MR exists, if so RUN
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - server/**/*
+        - .gitlab-ci.yml
+  # If MR exist for the branch, STOP(For that branch, prevents duplicate jobs)
+    - if: $CI_OPEN_MERGE_REQUESTS
+      when: never
+  # Fallback to if its a normal branch push without MR, RUN
+    - changes:
+        - server/**/*
+        - .gitlab-ci.yml
+
+test-backend:
+  tags:
+    - docker-build
+  stage: test
+  needs:
+    - build-backend
+  script:
+    - echo "Running backend tests inside Docker image"
+    - docker pull $BACKEND_IMAGE
+    - docker run --rm $BACKEND_IMAGE python manage.py test
+  rules:
+  # Checks if a MR exists, if so RUN
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - server/**/*
+        - .gitlab-ci.yml
+  # If MR exist for the branch, STOP(For that branch, prevents duplicate jobs)
+    - if: $CI_OPEN_MERGE_REQUESTS
+      when: never
+  # Fallback to if its a normal branch push without MR, RUN
+    - changes:
+        - server/**/*
+        - .gitlab-ci.yml
+
+cloud-deploy:
+  tags:
+    - docker-build
+  stage: deploy
+  image:
+    name: bitnami/kubectl:latest
+    entrypoint: [""]
+  # Overriding global before script
+  before_script:
+    - echo "$KUBE_CONFIG_FILE" | base64 -d > ./kubeconfig
+    - export KUBECONFIG=./kubeconfig
+  script:
+    - echo "Deploying to Google Cloud"
+    - kubectl apply -f k8s/namespace.yaml
+    - kubectl apply -f k8s/
+    # Restarting to ensure it uses latest images
+    - kubectl rollout restart deployment/backend -n team7
+    - kubectl rollout restart deployment/frontend -n team7
+    
+    # Verify rollout status
+    - kubectl rollout status deployment/backend -n team7 --timeout=300s
+    - kubectl rollout status deployment/frontend -n team7 --timeout=300s
+  rules:
+    # Only RUN when pushing to main
+    - if: $CI_COMMIT_BRANCH == "main"

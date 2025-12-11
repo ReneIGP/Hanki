@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -25,12 +26,25 @@ SECRET_KEY = 'django-insecure-nu0$6g!uszlxy#26+8_-84b*!oo$--i^*1nx@t9nd+qjbz85za
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "*").split(",")
 
-CORS_ALLOWED_ORIGINS = [
+local_cors = [
     'http://localhost:5173',
     'http://127.0.0.1:5173'
 ]
+# checks if env variable exists for cloud deployment
+cloud_cors_env = os.environ.get("CORS_ALLOWED_ORIGINS")
+if cloud_cors_env:
+    CORS_ALLOWED_ORIGINS = cloud_cors_env.split(",")
+else:
+    CORS_ALLOWED_ORIGINS = local_cors
+
+cloud_csrf_env = os.environ.get("CSRF_TRUSTED_ORIGINS")
+
+if cloud_csrf_env:
+    CSRF_TRUSTED_ORIGINS = cloud_csrf_env.split(",")
+else:
+    CSRF_TRUSTED_ORIGINS = local_cors
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
