@@ -60,6 +60,54 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
         }
     }, []);
 
+    const drawHand = (landmarks: Array<Point>) => {
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext("2d");
+        if (!canvas || !ctx) return;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#0000ff";
+        landmarks.forEach((point) => {
+            ctx.beginPath();
+            ctx.arc(point.x * canvas.width, point.y * canvas.height, 6, 0, 2 * Math.PI);
+            ctx.fill();
+        });
+
+        const connections = [
+            [0, 1],
+            [1, 2],
+            [2, 3],
+            [3, 4], // thumb
+            [0, 5],
+            [5, 6],
+            [6, 7],
+            [7, 8], // index
+            [5, 9],
+            [9, 10],
+            [10, 11],
+            [11, 12], // middle
+            [9, 13],
+            [13, 14],
+            [14, 15],
+            [15, 16], // ring
+            [13, 17],
+            [17, 18],
+            [18, 19],
+            [19, 20], // pinky
+            [0, 17], // palm base
+        ];
+
+        ctx.strokeStyle = "#0000ff";
+        ctx.lineWidth = 2;
+        connections.forEach(([start, end]) => {
+            ctx.beginPath();
+            ctx.moveTo(landmarks[start].x * canvas.width, landmarks[start].y * canvas.height);
+            ctx.lineTo(landmarks[end].x * canvas.width, landmarks[end].y * canvas.height);
+            ctx.stroke();
+        });
+    };
+
     //detect one hand on the screen each video frame
     const detectHands = useCallback(() => {
         try {
@@ -93,6 +141,11 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
             }
 
             if (!results || results.landmarks.length === 0) {
+                // clear the canvas if no hand is detected
+                const canvas = canvasRef.current;
+                const ctx = canvas?.getContext("2d");
+                if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+
                 animationFrameRef.current = requestAnimationFrame(detectHands);
                 return;
             }
@@ -104,6 +157,8 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
                 animationFrameRef.current = requestAnimationFrame(detectHands);
                 return;
             }
+
+            drawHand(rawData);
 
             const processed = rawData.flatMap((point: Point) => {
                 return [point.x, point.y, point.z];
@@ -183,7 +238,7 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
                     top: 0,
                     left: 0,
                     pointerEvents: "none",
-                    display: "none",
+                    // display: "none",
                 }}
             />
         </div>
