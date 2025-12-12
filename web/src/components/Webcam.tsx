@@ -23,10 +23,13 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
     const [isModelLoaded, setIsModelLoaded] = useState(false);
     const [error, setError] = useState<string>("");
 
+	const VIDEO_WIDTH = 696;
+	const VIDEO_HEIGHT = 696;
+
     // video constraints for webcam, will need to be changed to not be static so it works on diff devices
     const VideoConstraints = {
-        width: 1000,
-        height: 1000,
+        width: VIDEO_WIDTH,
+        height: VIDEO_HEIGHT,
         facingMode: "user",
         video: true,
     };
@@ -231,8 +234,8 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
 
             <canvas
                 ref={canvasRef}
-                width={800}
-                height={600}
+                width={VIDEO_WIDTH}
+                height={VIDEO_HEIGHT}
                 style={{
                     position: "absolute",
                     top: 0,
