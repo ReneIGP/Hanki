@@ -26,6 +26,22 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
     const VIDEO_WIDTH = 696;
     const VIDEO_HEIGHT = 696;
 
+    const fingerColors = [
+        "#E40303", // red
+        "#FF8C00", // orange
+        "#008026", // green
+        "#004CFF", // indigo
+        "#732982", // violet
+    ];
+
+    const fingerIndices = [
+        [0, 1, 2, 3, 4], // thumb
+        [0, 5, 6, 7, 8], // index
+        [0, 9, 10, 11, 12], // middle
+        [0, 13, 14, 15, 16], // ring
+        [0, 17, 18, 19, 20], // pinky
+    ];
+
     // video constraints for webcam, will need to be changed to not be static so it works on diff devices
     const VideoConstraints = {
         width: VIDEO_WIDTH,
@@ -70,44 +86,47 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        ctx.fillStyle = "#0000ff";
-        landmarks.forEach((point) => {
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.shadowColor = "#000";
+        ctx.shadowBlur = 6;
+
+        fingerIndices.forEach((indices, i) => {
+            ctx.strokeStyle = fingerColors[i];
+            ctx.lineWidth = 5;
             ctx.beginPath();
-            ctx.arc(point.x * canvas.width, point.y * canvas.height, 6, 0, 2 * Math.PI);
-            ctx.fill();
+            indices.forEach((idx, j) => {
+                const x = landmarks[idx].x * canvas.width;
+                const y = landmarks[idx].y * canvas.height;
+                if (j === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            });
+            ctx.stroke();
         });
 
-        const connections = [
-            [0, 1],
-            [1, 2],
-            [2, 3],
-            [3, 4], // thumb
-            [0, 5],
-            [5, 6],
-            [6, 7],
-            [7, 8], // index
-            [5, 9],
-            [9, 10],
-            [10, 11],
-            [11, 12], // middle
-            [9, 13],
-            [13, 14],
-            [14, 15],
-            [15, 16], // ring
-            [13, 17],
-            [17, 18],
-            [18, 19],
-            [19, 20], // pinky
-            [0, 17], // palm base
-        ];
+        ctx.shadowBlur = 0;
 
-        ctx.strokeStyle = "#0000ff";
-        ctx.lineWidth = 2;
-        connections.forEach(([start, end]) => {
+        landmarks.forEach((point, idx) => {
+            const x = point.x * canvas.width;
+            const y = point.y * canvas.height;
             ctx.beginPath();
-            ctx.moveTo(landmarks[start].x * canvas.width, landmarks[start].y * canvas.height);
-            ctx.lineTo(landmarks[end].x * canvas.width, landmarks[end].y * canvas.height);
-            ctx.stroke();
+            ctx.arc(x, y, idx === 0 ? 9 : 7, 0, 2 * Math.PI);
+            ctx.fillStyle = "#fff";
+            ctx.globalAlpha = 0.95;
+            ctx.shadowColor = "#000";
+            ctx.shadowBlur = idx === 0 ? 10 : 6;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.shadowBlur = 0;
+            if (idx !== 0) {
+                let finger = fingerIndices.findIndex((arr) => arr.includes(idx));
+                ctx.strokeStyle = fingerColors[finger >= 0 ? finger : 0];
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+            }
         });
     };
 
