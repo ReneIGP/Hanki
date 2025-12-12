@@ -14,7 +14,7 @@ export function PredictionPanel({
     const isIncorrect = prediction && prediction !== currentCard;
 
     return (
-        <div className="p-6 bg-neutral-800 border-2 border-green-400 rounded-xl min-w-[300px] text-center">
+        <div className="p-6 border-2 border-green-400 rounded-xl min-w-[300px] text-center">
             <p className="text-lg mb-3 text-gray-400">
                 Current Prediction:
             </p>
