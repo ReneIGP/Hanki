@@ -144,7 +144,6 @@ export default function AdminDashboard() {
                 <div className="sidebar-nav">
                     <button onClick={() => setActiveTab("overview")}>Overview</button>
                     <button onClick={() => setActiveTab("model Control")}>Model Control</button>
-                    <button onClick={() => setActiveTab("data Control")}>Data Control</button>
                     <button onClick={() => setActiveTab("retraining")}>Retraining</button>
                     <button onClick={() => setActiveTab("data collection")}>Data Collection</button>
                 </div>
