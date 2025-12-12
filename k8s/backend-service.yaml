@@ -4,6 +4,8 @@ metadata:
   name: backend
   namespace: team7
 spec:
+  type: LoadBalancer
+  loadBalancerIP: 34.88.162.37
   selector:
     app: backend 
   ports:

@@ -15,12 +15,14 @@ spec:
       labels:
         app: frontend
     spec:
+      imagePullSecrets:
+        - name: gitlab-auth
       containers:
         - name: frontend
-          image: team7-frontend:latest
-          imagePullPolicy: Never
+          image: registry.git.chalmers.se/courses/dit826/2025/team7/frontend:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 5173
           env:
             - name: VITE_API_URL
-              value: "http://localhost:8000"
+              value: "http://34.88.162.37"
