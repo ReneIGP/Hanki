@@ -23,8 +23,8 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
     const [isModelLoaded, setIsModelLoaded] = useState(false);
     const [error, setError] = useState<string>("");
 
-	const VIDEO_WIDTH = 696;
-	const VIDEO_HEIGHT = 696;
+    const VIDEO_WIDTH = 696;
+    const VIDEO_HEIGHT = 696;
 
     // video constraints for webcam, will need to be changed to not be static so it works on diff devices
     const VideoConstraints = {
@@ -206,7 +206,10 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
     }, [createHandLandmarker]);
 
     return (
-        <div className="relative w-[800px] h-[600px] bg-black rounded-lg overflow-hidden">
+        <div
+            className="relative bg-black rounded-lg overflow-hidden"
+            style={{ width: `${VIDEO_WIDTH}px`, height: `${VIDEO_HEIGHT}px` }}
+        >
             {/* Display model loading / error */}
             {!isModelLoaded && !error && (
                 <div className="absolute inset-0 bg-black/80 text-white flex items-center justify-center text-lg">
