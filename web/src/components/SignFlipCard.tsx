@@ -4,7 +4,7 @@ interface SignFlipCardProps {
   sign: string;
   image?: string;
   showWebcam: boolean;
-  revealImage: boolean; // New prop to toggle between Text and Image
+  revealImage: boolean;
   isLearning: boolean;
   onLandmarksDetected: (landmarks: any) => void;
 }
@@ -38,7 +38,7 @@ export function SignFlipCard({
             // Hint mode
             <>
               <p className="text-xl mb-2 text-gray-400">Hand Shape:</p>
-              <div className="flex-1 w-full h-full relative">
+              <div className="flex-1 w-full h-full relative pb-4">
                  <img 
                     src={image} 
                     alt={`Sign for ${sign}`} 
