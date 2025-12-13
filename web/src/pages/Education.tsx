@@ -187,7 +187,7 @@ export function Education() {
               {/* DO NOT MOVE — User requested this stays here */}
               <button
                 onClick={stopLearning}
-                className="px-6 py-3 text-base bg-red-500 text-white rounded-lg font-semibold transition-all duration-200 hover:bg-red-600 hover:-translate-y-0.5"
+                className="px-6 py-3 text-base bg-red-500 text-white rounded-lg font-semibold transition-all duration-200 hover:bg-red-600 hover:-translate-y-0.5 cursor-pointer"
               >
                 Stop Learning
               </button>
