@@ -134,13 +134,15 @@ export function Education() {
     const showLetter = () => {
         setIsHintActive(true);
         setShowWebcam(false);
-        setPrediction("Hint"); // Optional: Give visual feedback in the panel
+        setPrediction("Hint"); 
         
-        // 2. Flip back to the webcam after 2 seconds (2000ms)
+        // flip back to the webcam after 2 seconds (2000ms)
         setTimeout(() => {
             setShowWebcam(true);
-            setPrediction(""); // Reset prediction text
-            setIsHintActive(false);
+            setPrediction(""); // reset prediction text
+            setTimeout(() => { // added timeout so that the default is not shown when flipping
+                setIsHintActive(false);
+            }, 350);
         }, 2000);
     }
 
