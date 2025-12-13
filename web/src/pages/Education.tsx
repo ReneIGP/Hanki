@@ -164,35 +164,38 @@ export function Education() {
                         <LearningStartScreen onStart={startLearning} />
                     </>
                 ) : (
-                    <div className="w-full flex flex-row items-center justify-center gap-12 flex-1 max-h-[80vh]">
-                        {/* Flip Card */}
-                        <SignFlipCard
-                            sign={currentCard}
-                            showWebcam={showWebcam}
-                            isLearning={isLearning}
-                            onLandmarksDetected={handleLandmarksDetected}
-                        />
+                    <>
+                        <h2 className="text-2xl text-center mb-4">Current Letter: {currentCard}</h2>
+                        <div className="w-full flex flex-row items-center justify-center gap-12 flex-1 max-h-[80vh]">
+                            {/* Flip Card */}
+                            <SignFlipCard
+                                sign={currentCard}
+                                showWebcam={showWebcam}
+                                isLearning={isLearning}
+                                onLandmarksDetected={handleLandmarksDetected}
+                            />
 
-                        {/* Prediction Panel + Controls */}
-                        <div className="flex flex-col gap-5 items-center">
-                            {/* Prediction Panel */}
-                            {showWebcam && (
-                                <PredictionPanel
-                                    prediction={prediction}
-                                    currentCard={currentCard}
-                                    isProcessing={isProcessing}
-                                />
-                            )}
+                            {/* Prediction Panel + Controls */}
+                            <div className="flex flex-col gap-5 items-center">
+                                {/* Prediction Panel */}
+                                {showWebcam && (
+                                    <PredictionPanel
+                                        prediction={prediction}
+                                        currentCard={currentCard}
+                                        isProcessing={isProcessing}
+                                    />
+                                )}
 
-                            {/* DO NOT MOVE — User requested this stays here */}
-                            <button
-                                onClick={stopLearning}
-                                className="px-6 py-3 text-base bg-red-500 text-white rounded-lg font-semibold transition-all duration-200 hover:bg-red-600 hover:-translate-y-0.5 cursor-pointer"
-                            >
-                                Stop Learning
-                            </button>
+                                {/* DO NOT MOVE — User requested this stays here */}
+                                <button
+                                    onClick={stopLearning}
+                                    className="px-6 py-3 text-base bg-red-500 text-white rounded-lg font-semibold transition-all duration-200 hover:bg-red-600 hover:-translate-y-0.5 cursor-pointer"
+                                >
+                                    Stop Learning
+                                </button>
+                            </div>
                         </div>
-                    </div>
+                    </>
                 )}
             </div>
         </div>
