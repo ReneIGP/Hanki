@@ -4,6 +4,8 @@ import { SignFlipCard } from "../components/SignFlipCard";
 import { PredictionPanel } from "../components/PredictionPanel";
 import apiClient from "../cfg/api";
 
+const images = import.meta.glob('../assets/ASL_Letters/*.jpg', { eager: true });
+
 export function Education() {
     const allSigns = [
         "A",
@@ -41,6 +43,7 @@ export function Education() {
     const [prediction, setPrediction] = useState<string>("");
     const [isProcessing, setIsProcessing] = useState<boolean>(false);
     const [landmarks, setLandmarks] = useState<number[][]>([]);
+    const [isHintActive, setIsHintActive] = useState<boolean>(false);
 
     const handleLandmarksDetected = useCallback((landmarks: any) => {
         setLandmarks((prevLandmarks) => {
@@ -63,6 +66,7 @@ export function Education() {
             setCurrentCard(prev[(Math.random() * prev.length) | 0]);
             setShowWebcam(false);
             setPrediction("");
+            setIsHintActive(false);
 
             setTimeout(() => {
                 setShowWebcam(true);
@@ -127,6 +131,21 @@ export function Education() {
         setRemainingSet([...allSigns]);
     };
 
+    const showLetter = () => {
+        setIsHintActive(true);
+        setShowWebcam(false);
+        setPrediction("Hint"); 
+        
+        // flip back to the webcam after 2 seconds (2000ms)
+        setTimeout(() => {
+            setShowWebcam(true);
+            setPrediction(""); // reset prediction text
+            setTimeout(() => { // added timeout so that the default is not shown when flipping
+                setIsHintActive(false);
+            }, 350);
+        }, 2000);
+    }
+
     // on spacebar press make the request
     useEffect(() => {
         const handleKeyPress = (event: any) => {
@@ -164,35 +183,46 @@ export function Education() {
                         <LearningStartScreen onStart={startLearning} />
                     </>
                 ) : (
-                    <div className="w-full flex flex-row items-center justify-center gap-12 flex-1 max-h-[80vh]">
-                        {/* Flip Card */}
-                        <SignFlipCard
-                            sign={currentCard}
-                            showWebcam={showWebcam}
-                            isLearning={isLearning}
-                            onLandmarksDetected={handleLandmarksDetected}
-                        />
-
-                        {/* Prediction Panel + Controls */}
-                        <div className="flex flex-col gap-5 items-center">
-                            {/* Prediction Panel */}
-                            {showWebcam && (
-                                <PredictionPanel
-                                    prediction={prediction}
-                                    currentCard={currentCard}
-                                    isProcessing={isProcessing}
-                                />
-                            )}
-
-                            {/* DO NOT MOVE — User requested this stays here */}
-                            <button
-                                onClick={stopLearning}
-                                className="px-6 py-3 text-base bg-red-500 text-white rounded-lg font-semibold transition-all duration-200 hover:bg-red-600 hover:-translate-y-0.5 cursor-pointer"
+                    <>
+                        <h2 className="text-2xl text-center mb-4">Current Letter: {currentCard} </h2>
+                            <button 
+                                className="px-15 py-3 text-base bg-green-900 text-white rounded-lg font-semibold transition-all duration-200 hover:bg-green-800 hover:-translate-y-0.5 cursor-pointer w-fit mx-auto block"
+                                onClick={showLetter}
                             >
-                                Stop Learning
+                                Hint
                             </button>
+                        <div className="w-full flex flex-row items-center justify-center gap-12 flex-1 max-h-[80vh]">
+                            {/* Flip Card */}
+                            <SignFlipCard
+                                sign={currentCard}
+                                image={images[`../assets/ASL_Letters/${currentCard}.jpg`]?.default}
+                                revealImage={isHintActive}
+                                showWebcam={showWebcam}
+                                isLearning={isLearning}
+                                onLandmarksDetected={handleLandmarksDetected}
+                            />
+
+                            {/* Prediction Panel + Controls */}
+                            <div className="flex flex-col gap-5 items-center">
+                                {/* Prediction Panel */}
+                                {showWebcam && (
+                                    <PredictionPanel
+                                        prediction={prediction}
+                                        currentCard={currentCard}
+                                        isProcessing={isProcessing}
+                                    />
+                                )}
+
+                                {/* DO NOT MOVE — User requested this stays here */}
+                                <button
+                                    onClick={stopLearning}
+                                    className="px-6 py-3 text-base bg-red-500 text-white rounded-lg font-semibold transition-all duration-200 hover:bg-red-600 hover:-translate-y-0.5 cursor-pointer"
+                                >
+                                    Stop Learning
+                                </button>
+                            </div>
                         </div>
-                    </div>
+                    </>
                 )}
             </div>
         </div>
