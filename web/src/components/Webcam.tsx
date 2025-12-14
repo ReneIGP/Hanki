@@ -8,10 +8,11 @@ import type { Point } from "../types/point";
 
 interface WebCamProperties {
     onLandmarksDetected: (landmarks: Array<number> | null) => void;
+    onHandDetected?: (detected: boolean) => void;
     isActive?: boolean;
 }
 
-export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperties) {
+export function WebCam({ onLandmarksDetected, onHandDetected, isActive = false }: WebCamProperties) {
     const webcamRef = useRef<Webcam | null>(null);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const animationFrameRef = useRef<number | null>(null);
@@ -23,9 +24,10 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
 
     const [isModelLoaded, setIsModelLoaded] = useState(false);
     const [error, setError] = useState<string>("");
+    const [wasHandDetected, setWasHandDetected] = useState(false);
 
     const VIDEO_WIDTH = 696;
-    const VIDEO_HEIGHT = 696;
+    const VIDEO_HEIGHT = 525;
 
     const fingerColors = [
         "#E40303", // red
@@ -179,8 +181,20 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
                 const ctx = canvas?.getContext("2d");
                 if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+                // signal that the hand was lost
+                if (wasHandDetected) {
+                    setWasHandDetected(false);
+                    onHandDetected?.(false);
+                }
+
                 animationFrameRef.current = requestAnimationFrame(detectHands);
                 return;
+            }
+
+            // hand gets detected
+            if (!wasHandDetected) {
+                setWasHandDetected(true);
+                onHandDetected?.(true);
             }
 
             const rawData = results.landmarks[0] as Array<Point>;
@@ -206,7 +220,7 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
         }
           animationFrameRef.current = requestAnimationFrame(detectHands);
         
-    }, [onLandmarksDetected]);
+    }, [onLandmarksDetected, onHandDetected, wasHandDetected]);
 
 
     // changed this to guarantee cleanup and stop the useEffect from running even though no
