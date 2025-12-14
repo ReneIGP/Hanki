@@ -2,14 +2,18 @@ import { WebCam } from "./Webcam";
 
 interface SignFlipCardProps {
   sign: string;
+  image?: string;
   showWebcam: boolean;
+  revealImage: boolean;
   isLearning: boolean;
   onLandmarksDetected: (landmarks: any) => void;
 }
 
 export function SignFlipCard({
   sign,
+  image,
   showWebcam,
+  revealImage,
   isLearning,
   onLandmarksDetected,
 }: SignFlipCardProps) {
@@ -25,17 +29,32 @@ export function SignFlipCard({
           transform: showWebcam ? "rotateY(180deg)" : "rotateY(0deg)",
         }}
       >
-        {/* FRONT SIDE */}
+        {/* FRONT SIDE*/}
         <div
-          className="absolute w-full h-full border-2 border-green-400 rounded-xl flex items-center justify-center"
+          className="absolute w-full h-full border-2 border-green-400 rounded-xl flex flex-col items-center justify-center p-4"
           style={{ backfaceVisibility: "hidden" }}
         >
-          <div className="text-center">
-            <p className="text-xl mb-4 text-gray-400">Practice this sign:</p>
-            <h2 className="text-6xl font-bold uppercase text-green-400">
-              {sign}
-            </h2>
-          </div>
+          {revealImage && image ? (
+            // Hint mode
+            <>
+              <p className="text-xl mb-2 text-gray-400">Hand Shape:</p>
+              <div className="flex-1 w-full h-full relative pb-4">
+                 <img 
+                    src={image} 
+                    alt={`Sign for ${sign}`} 
+                    className="w-full h-full object-contain"
+                 />
+              </div>
+            </>
+          ) : (
+            // Default mode
+            <div className="text-center">
+              <p className="text-xl mb-4 text-gray-400">Practice this sign:</p>
+              <h2 className="text-6xl font-bold uppercase text-green-400">
+                {sign}
+              </h2>
+            </div>
+          )}
         </div>
 
         {/* BACK SIDE (WEBCAM) */}
