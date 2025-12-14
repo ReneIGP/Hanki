@@ -44,14 +44,18 @@ export function Education() {
     const [isProcessing, setIsProcessing] = useState<boolean>(false);
     const [landmarks, setLandmarks] = useState<number[][]>([]);
     const [isHintActive, setIsHintActive] = useState<boolean>(false);
+    const [isHandDetected, setIsHandDetected] = useState<boolean>(false);
 
     const handleLandmarksDetected = useCallback((landmarks: any) => {
         setLandmarks((prevLandmarks) => {
-            if (prevLandmarks.length >= 30) prevLandmarks.shift(); // remove oldest
+            if (prevLandmarks.length >= 30) prevLandmarks.shift();
             prevLandmarks.push(landmarks);
-
             return [...prevLandmarks];
         });
+    }, []);
+
+    const handleHandDetected = useCallback((detected: boolean) => {
+        setIsHandDetected(detected);
     }, []);
 
     const pickNextSign = useCallback(() => {
@@ -129,6 +133,8 @@ export function Education() {
         setPrediction("");
         setIsProcessing(false);
         setRemainingSet([...allSigns]);
+        setRecord(false);
+        setIsHandDetected(false);
     };
 
     const showLetter = () => {
@@ -149,7 +155,7 @@ export function Education() {
     // on spacebar press make the request
     useEffect(() => {
         const handleKeyPress = (event: any) => {
-            if (event.code === "Space" && isLearning && showWebcam) {
+            if (event.code === "Space" && isLearning && showWebcam && isHandDetected) {
                 // prevent accidental scroll
                 event.preventDefault();
                 setRecord((prev) => !prev);
@@ -157,10 +163,8 @@ export function Education() {
         };
 
         window.addEventListener("keydown", handleKeyPress);
-        return () => {
-            window.removeEventListener("keydown", handleKeyPress);
-        };
-    }, [isLearning, showWebcam, makePredictionRequest]);
+        return () => window.removeEventListener("keydown", handleKeyPress);
+    }, [isLearning, showWebcam, isHandDetected]);
 
     useEffect(() => {
         if (record) {
@@ -173,6 +177,14 @@ export function Education() {
             setPrediction("Insufficient Data");
         }
     }, [record]);
+
+    // this stops recording if hand is lost while recording
+    useEffect(() => {
+        if (!isHandDetected && record) {
+            setRecord(false);
+            setPrediction("Hand lost. Recording stopped.");
+        }
+    }, [isHandDetected, record]);
 
     return (
         <div className="min-h-screen h-screen p-6 font-sans flex flex-col overflow-hidden">
@@ -200,10 +212,16 @@ export function Education() {
                                 showWebcam={showWebcam}
                                 isLearning={isLearning}
                                 onLandmarksDetected={handleLandmarksDetected}
+                                onHandDetected={handleHandDetected}
                             />
 
                             {/* Prediction Panel + Controls */}
                             <div className="flex flex-col gap-5 items-center">
+                                {showWebcam && (
+                                    <div className={`text-sm font-semibold ${isHandDetected ? 'text-green-600' : 'text-red-600'}`}>
+                                        {isHandDetected ? '✓ Hand Detected' : '✗ No Hand Detected'} 
+                                    </div>
+                                )}
                                 {/* Prediction Panel */}
                                 {showWebcam && (
                                     <PredictionPanel

@@ -7,6 +7,7 @@ interface SignFlipCardProps {
   revealImage: boolean;
   isLearning: boolean;
   onLandmarksDetected: (landmarks: any) => void;
+  onHandDetected?: (detected: boolean) => void;
 }
 
 export function SignFlipCard({
@@ -16,6 +17,7 @@ export function SignFlipCard({
   revealImage,
   isLearning,
   onLandmarksDetected,
+  onHandDetected,
 }: SignFlipCardProps) {
   return (
     <div
@@ -67,6 +69,7 @@ export function SignFlipCard({
         >
           <WebCam
             onLandmarksDetected={onLandmarksDetected}
+            onHandDetected={onHandDetected}
             isActive={showWebcam && isLearning}
           />
         </div>
