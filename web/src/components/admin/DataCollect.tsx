@@ -463,7 +463,6 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
         <WebCam 
           onLandmarksDetected={handleLandmarksDetected}
           isActive={true}
-          drawLandmarks={true}
         />
       </div>
 
