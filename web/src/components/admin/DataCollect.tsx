@@ -1,89 +1,53 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { WebCam } from '../Webcam';
+import { SEQ_LEN, NUM_LANDMARKS, NUM_PAIRS, FEATURES_PER_PAIR, FEATURES_PER_FRAME, extractLandmarkVectors, processSequence } from '../../lib/landmarkProcessing';
+import { exportToCSV as exportDataToCSV } from '../../lib/exportToCSV';
 
-interface DataCollectionProps {
-  onDataCollected?: (data: any) => void;
+interface CollectedData {
+  label: string;
+  data: number[][];
+  frameCount: number;
+  timestamp: string;
 }
 
+interface DataCollectionProps {
+  onDataCollected?: (data: CollectedData) => void;
+}
+
+type MessageType = 'info' | 'success' | 'error';
+
 export default function DataCollection({ onDataCollected }: DataCollectionProps) {
-  const [label, setLabel] = useState('');
-  const [isRecording, setIsRecording] = useState(false);
-  const [frameCount, setFrameCount] = useState(0);
-  const [message, setMessage] = useState('');
-  const [messageType, setMessageType] = useState<'info' | 'success' | 'error'>('info');
-  const [showDiscardPrompt, setShowDiscardPrompt] = useState(false);
-  const [collectedCount, setCollectedCount] = useState(0);
-  const [handDetected, setHandDetected] = useState(false);
-  const [collectedData, setCollectedData] = useState<any[]>([]);
-  
-  const SEQ_LEN = 30;
-  const NUM_LANDMARKS = 21;
-  const NUM_PAIRS = (NUM_LANDMARKS * (NUM_LANDMARKS - 1)) / 2; // 210 pairs
-  const FEATURES_PER_PAIR = 3; // dx, dy, dz
-  const FEATURES_PER_FRAME = NUM_PAIRS * FEATURES_PER_PAIR; // 630 features per frame
+  const [label, setLabel] = useState<string>('');
+  const [isRecording, setIsRecording] = useState<boolean>(false);
+  const [frameCount, setFrameCount] = useState<number>(0);
+  const [message, setMessage] = useState<string>('');
+  const [messageType, setMessageType] = useState<MessageType>('info');
+  const [showDiscardPrompt, setShowDiscardPrompt] = useState<boolean>(false);
+  const [collectedCount, setCollectedCount] = useState<number>(0);
+  const [handDetected, setHandDetected] = useState<boolean>(false);
+  const [collectedData, setCollectedData] = useState<CollectedData[]>([]);
   
   const sequenceBufferRef = useRef<number[][]>([]);
-  const isRecordingRef = useRef(false);
 
-  useEffect(() => {
-    isRecordingRef.current = isRecording;
-  }, [isRecording]);
-
-  // Extract landmark vectors with pairwise distances (matching Python implementation)
-  const extractLandmarkVectors = useCallback((landmarks: number[]): number[] => {
-    if (landmarks.length !== 63) return [];
-
-    // Convert flat array back to coordinate objects
-    const coords: Array<{x: number, y: number, z: number}> = [];
-    for (let i = 0; i < NUM_LANDMARKS; i++) {
-      coords.push({
-        x: landmarks[i * 3],
-        y: landmarks[i * 3 + 1],
-        z: landmarks[i * 3 + 2]
-      });
-    }
-
-    // Calculate hand width (distance between landmarks 5 and 17)
-    const p1 = coords[5];
-    const p2 = coords[17];
-    const handWidth = Math.sqrt(
-      Math.pow(p2.x - p1.x, 2) +
-      Math.pow(p2.y - p1.y, 2) +
-      Math.pow(p2.z - p1.z, 2)
-    );
-
-    // Avoid division by zero
-    if (handWidth === 0) return [];
-
-    const vectors: number[] = [];
-
-    // Calculate pairwise distances between all landmarks
-    for (let i = 0; i < NUM_LANDMARKS; i++) {
-      const xi = coords[i].x;
-      const yi = coords[i].y;
-      const zi = coords[i].z;
-
-      for (let j = i + 1; j < NUM_LANDMARKS; j++) {
-        const xj = coords[j].x;
-        const yj = coords[j].y;
-        const zj = coords[j].z;
-
-        // Calculate normalized differences
-        const dx = (xj - xi) / handWidth;
-        const dy = (yj - yi) / handWidth;
-        const dz = (zj - zi) / handWidth;
-
-        vectors.push(dx, dy, dz);
+  const handleLandmarksDetected = useCallback((landmarks: number[] | null) => {
+    // Update hand detection status
+    if (landmarks === null || landmarks.length !== 63) {
+      setHandDetected(false);
+      
+      // If recording and hand is lost, stop recording and show error
+      if (isRecording) {
+        setIsRecording(false);
+        sequenceBufferRef.current = [];
+        setFrameCount(0);
+        setMessage('Hand lost during recording! Recording stopped and discarded.');
+        setMessageType('error');
       }
+      return;
     }
-
-    return vectors;
-  }, []);
-
-  const handleLandmarksDetected = useCallback((landmarks: number[]) => {
+    
     setHandDetected(true);
     
-    if (!isRecordingRef.current || landmarks.length !== 63) {
+    if (!isRecording) {
       return;
     }
     
@@ -94,66 +58,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       sequenceBufferRef.current.push(vectors);
       setFrameCount(sequenceBufferRef.current.length);
     }
-  }, [extractLandmarkVectors]);
-
-  const processSequence = (buffer: number[][]) => {
-    const bufferLen = buffer.length;
-
-    if (bufferLen === 0) {
-      return [];
-    }
-
-    if (bufferLen < SEQ_LEN) {
-      const interpolated = interpolateSequence(buffer, SEQ_LEN);
-      setMessage(`Interpolated sequence from ${bufferLen} to ${SEQ_LEN} frames.`);
-      setMessageType('info');
-      return interpolated;
-    }
-
-    if (bufferLen > SEQ_LEN && bufferLen <= 2 * SEQ_LEN) {
-      const step = bufferLen / SEQ_LEN;
-      const downsampled = [];
-      for (let i = 0; i < SEQ_LEN; i++) {
-        const index = Math.floor(i * step);
-        downsampled.push(buffer[index]);
-      }
-      setMessage(`Downsampled sequence from ${bufferLen} to ${SEQ_LEN} frames.`);
-      setMessageType('info');
-      return downsampled;
-    }
-
-    if (bufferLen > 2 * SEQ_LEN) {
-      setMessage(`Too many frames (${bufferLen}). Maximum is ${2 * SEQ_LEN}. Sequence discarded.`);
-      setMessageType('error');
-      return [];
-    }
-
-    return buffer;
-  };
-
-  const interpolateSequence = (sequence: number[][], targetLen: number) => {
-    const currentLen = sequence.length;
-    if (currentLen === targetLen) return sequence;
-
-    const interpolated = [];
-    for (let i = 0; i < targetLen; i++) {
-      const pos = (i * (currentLen - 1)) / (targetLen - 1);
-      const lowerIndex = Math.floor(pos);
-      const upperIndex = Math.min(Math.ceil(pos), currentLen - 1);
-      const weight = pos - lowerIndex;
-
-      const lowerFrame = sequence[lowerIndex];
-      const upperFrame = sequence[upperIndex];
-
-      const interpolatedFrame = lowerFrame.map((val, idx) => 
-        (1 - weight) * val + weight * upperFrame[idx]
-      );
-
-      interpolated.push(interpolatedFrame);
-    }
-
-    return interpolated;
-  };
+  }, [isRecording]);
 
   const handleStartStopRecording = () => {
     if (!label.trim()) {
@@ -179,12 +84,23 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       setMessage('Recording stopped. Processing...');
       setMessageType('info');
       
+      const originalLength = sequenceBufferRef.current.length;
       const processed = processSequence(sequenceBufferRef.current);
       
       if (processed.length === 0) {
+        setMessage(`Too many frames (${originalLength}). Maximum is ${2 * SEQ_LEN}. Sequence discarded.`);
+        setMessageType('error');
         sequenceBufferRef.current = [];
         setFrameCount(0);
         return;
+      }
+
+      if (originalLength < SEQ_LEN) {
+        setMessage(`Interpolated sequence from ${originalLength} to ${SEQ_LEN} frames.`);
+        setMessageType('info');
+      } else if (originalLength > SEQ_LEN && originalLength <= 2 * SEQ_LEN) {
+        setMessage(`Downsampled sequence from ${originalLength} to ${SEQ_LEN} frames.`);
+        setMessageType('info');
       }
 
       if (processed.length === SEQ_LEN) {
@@ -203,7 +119,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       return;
     }
 
-    const data = {
+    const data: CollectedData = {
       label: label.trim(),
       data: buffer,
       frameCount: buffer.length,
@@ -241,54 +157,14 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
     setShowDiscardPrompt(false);
   };
 
-  const exportToCSV = () => {
+  const handleExportToCSV = () => {
     if (collectedData.length === 0) {
       setMessage('No data to export. Collect some samples first.');
       setMessageType('error');
       return;
     }
 
-    // Generate CSV header matching Python format
-    const header: string[] = [];
-    
-    // Generate column names for each frame and each pair
-    for (let frame = 0; frame < SEQ_LEN; frame++) {
-      for (let i = 0; i < NUM_LANDMARKS; i++) {
-        for (let j = i + 1; j < NUM_LANDMARKS; j++) {
-          header.push(`frame${frame}_dx_${i}_${j}`);
-          header.push(`frame${frame}_dy_${i}_${j}`);
-          header.push(`frame${frame}_dz_${i}_${j}`);
-        }
-      }
-    }
-    
-    // Add label column at the end
-    header.push('label');
-    
-    // Generate CSV rows
-    const rows = collectedData.map(item => {
-      // Flatten the sequence buffer (30 frames × 630 features = 18,900 values)
-      const flattened: number[] = [];
-      for (const frame of item.data) {
-        flattened.push(...frame);
-      }
-      
-      // Add label at the end
-      return [...flattened, item.label].join(',');
-    });
-
-    const csv = [header.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    
-    link.setAttribute('href', url);
-    link.setAttribute('download', `landmarks_${new Date().toISOString().split('T')[0]}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    
+    exportDataToCSV(collectedData);
     setMessage(`✓ Exported ${collectedData.length} samples to CSV (${SEQ_LEN} frames × ${FEATURES_PER_FRAME} features per sample)`);
     setMessageType('success');
   };
@@ -314,12 +190,19 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
     };
   }, [label, isRecording, showDiscardPrompt, handDetected]);
 
+  const getMessageClasses = (): string => {
+    const baseClasses = 'p-4 mb-4 rounded border';
+    if (messageType === 'error') return `${baseClasses} bg-red-50 border-red-500 text-red-900`;
+    if (messageType === 'success') return `${baseClasses} bg-green-50 border-green-500 text-green-900`;
+    return `${baseClasses} bg-blue-50 border-blue-500 text-blue-900`;
+  };
+
   return (
-    <div style={{ padding: '2rem' }}>
-      <h2>Data Collection</h2>
+    <div className="p-8">
+      <h2 className="text-3xl font-bold mb-6">Data Collection</h2>
       
-      <div style={{ marginBottom: '1rem' }}>
-        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
+      <div className="mb-4">
+        <label className="block mb-2 font-bold">
           Sign Label:
         </label>
         <input
@@ -328,23 +211,16 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
           onChange={(e) => setLabel(e.target.value)}
           placeholder="Enter the sign name (e.g., A, B, Hello)"
           disabled={isRecording}
-          style={{
-            padding: '0.5rem',
-            width: '300px',
-            border: '1px solid #ccc',
-            borderRadius: '4px'
-          }}
+          className="p-2 w-80 border border-gray-300 rounded disabled:bg-gray-100 disabled:cursor-not-allowed"
         />
       </div>
 
-      <div style={{ marginBottom: '1rem' }}>
-        <div style={{
-          padding: '1rem',
-          background: isRecording ? '#ffebee' : '#e8f5e9',
-          border: `2px solid ${isRecording ? '#f44336' : '#4CAF50'}`,
-          borderRadius: '4px',
-          marginBottom: '1rem'
-        }}>
+      <div className="mb-4">
+        <div className={`p-4 rounded border-2 mb-4 ${
+          isRecording 
+            ? 'bg-red-50 border-red-500' 
+            : 'bg-green-50 border-green-500'
+        }`}>
           <strong>Status:</strong> Label: {label || '(none)'} | 
           Samples Collected: {collectedCount} | 
           Frames: {frameCount}/{SEQ_LEN} | 
@@ -352,49 +228,30 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
           {handDetected ? ' | ✓ Hand Detected' : ' | ✗ No Hand'}
         </div>
 
-        <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
+        <div className="flex gap-4 mb-4">
           <button
             onClick={handleStartStopRecording}
             disabled={!label.trim() && !isRecording}
-            style={{
-              padding: '0.75rem 1.5rem',
-              background: isRecording ? '#f44336' : '#4CAF50',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: label.trim() || isRecording ? 'pointer' : 'not-allowed',
-              fontWeight: 'bold'
-            }}
+            className={`px-6 py-3 text-white rounded font-bold ${
+              isRecording 
+                ? 'bg-red-500 hover:bg-red-600' 
+                : 'bg-green-500 hover:bg-green-600'
+            } disabled:bg-gray-400 disabled:cursor-not-allowed`}
           >
             {isRecording ? 'Stop Recording (SPACE)' : 'Start Recording (SPACE)'}
           </button>
 
           <button
             onClick={handleReset}
-            style={{
-              padding: '0.75rem 1.5rem',
-              background: '#666',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer'
-            }}
+            className="px-6 py-3 bg-gray-600 text-white rounded hover:bg-gray-700"
           >
             Reset
           </button>
 
           <button
-            onClick={exportToCSV}
+            onClick={handleExportToCSV}
             disabled={collectedCount === 0}
-            style={{
-              padding: '0.75rem 1.5rem',
-              background: collectedCount === 0 ? '#ccc' : '#2196F3',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: collectedCount === 0 ? 'not-allowed' : 'pointer',
-              fontWeight: 'bold'
-            }}
+            className="px-6 py-3 bg-blue-500 text-white rounded font-bold hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
           >
             Export to CSV ({collectedCount})
           </button>
@@ -402,56 +259,26 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       </div>
 
       {message && (
-        <div style={{
-          padding: '1rem',
-          marginBottom: '1rem',
-          background: messageType === 'error' ? '#ffebee' : 
-                     messageType === 'success' ? '#e8f5e9' : '#e3f2fd',
-          border: `1px solid ${messageType === 'error' ? '#f44336' : 
-                               messageType === 'success' ? '#4CAF50' : '#2196F3'}`,
-          borderRadius: '4px',
-          color: '#000'
-        }}>
+        <div className={getMessageClasses()}>
           {message}
         </div>
       )}
 
       {showDiscardPrompt && (
-        <div style={{
-          padding: '1.5rem',
-          marginBottom: '1rem',
-          background: '#fff3e0',
-          border: '2px solid #ff9800',
-          borderRadius: '4px'
-        }}>
-          <p style={{ marginTop: 0, fontWeight: 'bold' }}>
+        <div className="p-6 mb-4 bg-orange-50 border-2 border-orange-500 rounded">
+          <p className="mt-0 font-bold">
             Sequence captured! ({SEQ_LEN} frames with {FEATURES_PER_FRAME} features each)
           </p>
-          <div style={{ display: 'flex', gap: '1rem' }}>
+          <div className="flex gap-4">
             <button
               onClick={handleSave}
-              style={{
-                padding: '0.75rem 1.5rem',
-                background: '#4CAF50',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                fontWeight: 'bold'
-              }}
+              className="px-6 py-3 bg-green-500 text-white rounded font-bold hover:bg-green-600"
             >
               Save Sequence (S)
             </button>
             <button
               onClick={handleDiscard}
-              style={{
-                padding: '0.75rem 1.5rem',
-                background: '#f44336',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer'
-              }}
+              className="px-6 py-3 bg-red-500 text-white rounded hover:bg-red-600"
             >
               Discard (D)
             </button>
@@ -459,22 +286,16 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
         </div>
       )}
 
-      <div style={{ marginTop: '2rem' }}>
+      <div className="mt-8">
         <WebCam 
           onLandmarksDetected={handleLandmarksDetected}
           isActive={true}
         />
       </div>
 
-      <div style={{
-        marginTop: '1rem',
-        padding: '1rem',
-        background: '#f5f5f5',
-        borderRadius: '4px',
-        fontSize: '0.9rem'
-      }}>
+      <div className="mt-4 p-4 bg-gray-100 rounded text-sm">
         <strong>Instructions:</strong>
-        <ol style={{ marginBottom: 0 }}>
+        <ol className="mb-0">
           <li>Enter a label for the sign you want to collect</li>
           <li>Make sure your hand is visible (check "Hand Detected" status)</li>
           <li>Press SPACE (or click button) to start recording</li>
