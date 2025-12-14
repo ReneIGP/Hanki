@@ -1,20 +1,13 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { WebCam } from '../Webcam';
-import { SEQ_LEN, NUM_LANDMARKS, NUM_PAIRS, FEATURES_PER_PAIR, FEATURES_PER_FRAME, extractLandmarkVectors, processSequence } from '../../lib/landmarkProcessing';
+import { SEQ_LEN, FEATURES_PER_FRAME, extractLandmarkVectors, processSequence } from '../../lib/landmarkProcessing';
 import { exportToCSV as exportDataToCSV } from '../../lib/exportToCSV';
-
-interface CollectedData {
-  label: string;
-  data: number[][];
-  frameCount: number;
-  timestamp: string;
-}
+import type { CollectedData } from '../../types/collectedData';
+import type { MessageType } from '../../types/message';
 
 interface DataCollectionProps {
   onDataCollected?: (data: CollectedData) => void;
 }
-
-type MessageType = 'info' | 'success' | 'error';
 
 export default function DataCollection({ onDataCollected }: DataCollectionProps) {
   const [label, setLabel] = useState<string>('');
@@ -217,8 +210,8 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
 
       <div className="mb-4">
         <div className={`p-4 rounded border-2 mb-4 ${isRecording
-            ? 'bg-red-50 border-red-500'
-            : 'bg-green-50 border-green-500'
+          ? 'bg-red-50 border-red-500'
+          : 'bg-green-50 border-green-500'
           }`}>
           <strong>Status:</strong> Label: {label || '(none)'} |
           Samples Collected: {collectedCount} |
@@ -232,8 +225,8 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
             onClick={handleStartStopRecording}
             disabled={!label.trim() && !isRecording}
             className={`px-6 py-3 text-white rounded font-bold ${isRecording
-                ? 'bg-red-500 hover:bg-red-600'
-                : 'bg-green-500 hover:bg-green-600'
+              ? 'bg-red-500 hover:bg-red-600'
+              : 'bg-green-500 hover:bg-green-600'
               } disabled:bg-gray-400 disabled:cursor-not-allowed`}
           >
             {isRecording ? 'Stop Recording (SPACE)' : 'Start Recording (SPACE)'}

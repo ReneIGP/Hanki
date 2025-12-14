@@ -6,7 +6,7 @@ interface FileUploaderProps {
 
 const FileUploader: React.FC<FileUploaderProps> = ({ onUpload }) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [isDragging, setIsDragging] = useState(false); 
+  const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSelectClick = () => {
@@ -18,9 +18,9 @@ const FileUploader: React.FC<FileUploaderProps> = ({ onUpload }) => {
     if (file) setSelectedFile(file);
   };
 
-//--------------------------------------------------------------------------------------------------------------------------------
+  //--------------------------------------------------------------------------------------------------------------------------------
   const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
-    event.preventDefault(); 
+    event.preventDefault();
     setIsDragging(true);
   };
 
@@ -31,7 +31,7 @@ const FileUploader: React.FC<FileUploaderProps> = ({ onUpload }) => {
   const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setIsDragging(false);
-    
+
     const file = event.dataTransfer.files?.[0];
     if (file) {
       setSelectedFile(file);
@@ -56,9 +56,8 @@ const FileUploader: React.FC<FileUploaderProps> = ({ onUpload }) => {
   return (
     <div className="text-center w-full">
       <div
-        className={`border-2 border-dashed p-10 rounded-lg bg-gray-50 mt-5 transition-all duration-200 ${
-          isDragging ? 'border-green-500 bg-green-50 scale-105' : 'border-gray-300'
-        }`}
+        className={`border-2 border-dashed p-10 rounded-lg bg-gray-50 mt-5 transition-all duration-200 ${isDragging ? 'border-green-500 bg-green-50 scale-105' : 'border-gray-300'
+          }`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}

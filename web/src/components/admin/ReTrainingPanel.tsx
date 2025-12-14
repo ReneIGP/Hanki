@@ -14,7 +14,7 @@ export default function Retraining() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-     apiClient.get('/api/models/')
+    apiClient.get('/api/models/')
       .then(res => setModels(res.data.models || []))
       .catch(err => console.error("Failed to load models", err));
   }, []);

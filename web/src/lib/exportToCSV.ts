@@ -1,11 +1,5 @@
 import { SEQ_LEN, NUM_LANDMARKS} from './landmarkProcessing';
-
-interface CollectedData {
-  label: string;
-  data: number[][];
-  frameCount: number;
-  timestamp: string;
-}
+import type { CollectedData } from '../types/collectedData';
 
 export const exportToCSV = (collectedData: CollectedData[]): void => {
   if (collectedData.length === 0) {

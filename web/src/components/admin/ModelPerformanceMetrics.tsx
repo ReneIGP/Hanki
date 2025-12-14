@@ -71,7 +71,7 @@ export default function ModelPerformanceMetrics({ activeSessions, modelsDeployed
       trendValue: ''
     }
   ];
-/*--------------------------------------------------------------------------------------------------------------------------------*/
+  /*--------------------------------------------------------------------------------------------------------------------------------*/
   return (
     <div className="my-8">
       <h3 className="mb-4 text-lg text-gray-800">Model Performance Metrics</h3>
