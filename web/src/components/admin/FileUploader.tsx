@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import './FileUploader.css';
 
 interface FileUploaderProps {
   onUpload: (file: File) => Promise<void>;
@@ -55,32 +54,40 @@ const FileUploader: React.FC<FileUploaderProps> = ({ onUpload }) => {
   };
 
   return (
-    <div className="uploader-container">
-      <div 
-        className={`upload-box-border ${isDragging ? 'dragging' : ''}`}
+    <div className="text-center w-full">
+      <div
+        className={`border-2 border-dashed p-10 rounded-lg bg-gray-50 mt-5 transition-all duration-200 ${
+          isDragging ? 'border-green-500 bg-green-50 scale-105' : 'border-gray-300'
+        }`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        <p>
-            {isDragging ? "Drop it here!" : "Drag & Drop files here or click select"}
+        <p className="text-gray-600 mb-4">
+          {isDragging ? 'Drop it here!' : 'Drag & Drop files here or click select'}
         </p>
 
-        <button className="select-btn" onClick={handleSelectClick}>
+        <button
+          className="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded font-bold"
+          onClick={handleSelectClick}
+        >
           Select Files
         </button>
 
-        <input 
-          type="file" 
+        <input
+          type="file"
           ref={fileInputRef}
           onChange={handleFileChange}
-          style={{ display: 'none' }} 
+          style={{ display: 'none' }}
         />
 
         {selectedFile && (
-          <div className="preview-area">
-            <p>Selected: <strong>{selectedFile.name}</strong></p>
-            <button className="confirm-btn" onClick={handleUpload}>
+          <div className="mt-5 pt-5 border-t border-gray-200">
+            <p className="text-sm text-gray-700">Selected: <strong>{selectedFile.name}</strong></p>
+            <button
+              className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded mt-3"
+              onClick={handleUpload}
+            >
               Confirm Upload
             </button>
           </div>
