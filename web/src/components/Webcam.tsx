@@ -7,7 +7,7 @@ import Webcam from "react-webcam";
 import type { Point } from "../types/point";
 
 interface WebCamProperties {
-    onLandmarksDetected: (landmarks: Array<number>) => void;
+    onLandmarksDetected: (landmarks: Array<number> | null) => void;
     isActive?: boolean;
 }
 
@@ -16,10 +16,11 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const animationFrameRef = useRef<number | null>(null);
 
-    const handLandmarker = useRef<any>(null);
+    const handLandmarker = useRef<HandLandmarker | null>(null);
     let lastVideoTime = useRef<number>(-1);
+    const isTrackingRef = useRef<boolean>(false);
+    const handPresentRef = useRef<boolean>(false);
 
-    const [isTracking, setIsTracking] = useState(false);
     const [isModelLoaded, setIsModelLoaded] = useState(false);
     const [error, setError] = useState<string>("");
 
@@ -133,14 +134,20 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
     //detect one hand on the screen each video frame
     const detectHands = useCallback(() => {
         try {
-            // check if everything is ready
-            if (!handLandmarker.current || !webcamRef.current || !webcamRef.current.video) return;
+            if (!isTrackingRef.current) return;
 
-            // set the camera output to this variable
-            const video = webcamRef.current.video;
+            const webcam = webcamRef.current;
+            const model = handLandmarker.current;
 
+            if(!webcam || !model || !webcam.video) {
+                animationFrameRef.current = requestAnimationFrame(detectHands);
+                return;
+            }
+
+            const video = webcam.video;
             // check whether we have frames to track
             if (!video || video.readyState !== video.HAVE_ENOUGH_DATA) {
+                animationFrameRef.current = requestAnimationFrame(detectHands);
                 return;
             }
 
@@ -150,12 +157,11 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
                 return;
             }
 
-            const startTimeMs = performance.now();
             lastVideoTime.current = video.currentTime;
             let results;
 
             try {
-                results = handLandmarker.current.detectForVideo(video, startTimeMs);
+                results = model.detectForVideo(video, performance.now());
             } catch (err: any) {
                 console.error("HandLandmarker detectForVideo failed:", err);
                 animationFrameRef.current = requestAnimationFrame(detectHands);
@@ -163,6 +169,11 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
             }
 
             if (!results || results.landmarks.length === 0) {
+                if(handPresentRef.current) {
+                  handPresentRef.current = false;
+                  onLandmarksDetected(null);
+                }
+
                 // clear the canvas if no hand is detected
                 const canvas = canvasRef.current;
                 const ctx = canvas?.getContext("2d");
@@ -180,6 +191,9 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
                 return;
             }
 
+            if (!handPresentRef.current) {
+      handPresentRef.current = true;
+    }
             drawHand(rawData);
 
             const processed = rawData.flatMap((point: Point) => {
@@ -190,34 +204,28 @@ export function WebCam({ onLandmarksDetected, isActive = false }: WebCamProperti
         } catch (err: any) {
             console.error("Unexpected error during hand detection:", err);
         }
+          animationFrameRef.current = requestAnimationFrame(detectHands);
+        
+    }, [onLandmarksDetected]);
 
-        if (isTracking) {
-            animationFrameRef.current = requestAnimationFrame(detectHands);
-        }
-    }, [isTracking, onLandmarksDetected]);
 
-    // sync tracking of the hand to only be when the webcam is active
+    // changed this to guarantee cleanup and stop the useEffect from running even though no
+    // hand was detected
     useEffect(() => {
-        if (isActive && !isTracking && isModelLoaded) {
-            setIsTracking(true);
-        } else if (!isActive && isTracking) {
-            setIsTracking(false);
-        }
-    }, [isActive, isModelLoaded, isTracking]);
+        if (!isActive || !isModelLoaded) return;
 
-    // start/stop animation loop to avoid pointless execution
-    useEffect(() => {
-        if (isTracking) {
-            animationFrameRef.current = requestAnimationFrame(detectHands);
-        } else if (animationFrameRef.current) {
-            cancelAnimationFrame(animationFrameRef.current);
-            animationFrameRef.current = null;
-        }
-
+        isTrackingRef.current = true;
+        animationFrameRef.current = requestAnimationFrame(detectHands);
+        
         return () => {
-            if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+            isTrackingRef.current = false;
+            if (animationFrameRef.current) {
+                cancelAnimationFrame(animationFrameRef.current);
+                animationFrameRef.current = null;
+            }
         };
-    }, [isTracking, detectHands]);
+    }, [isActive, isModelLoaded, detectHands]);
+
 
     // mount the model loading
     useEffect(() => {

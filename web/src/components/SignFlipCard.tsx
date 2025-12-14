@@ -6,7 +6,7 @@ interface SignFlipCardProps {
   showWebcam: boolean;
   revealImage: boolean;
   isLearning: boolean;
-  onLandmarksDetected: (landmarks: any) => void;
+  onLandmarksDetected: (landmarks: number[] | null) => void;
 }
 
 export function SignFlipCard({

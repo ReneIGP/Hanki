@@ -1,18 +1,6 @@
 import React from 'react';
-import './ModelPerformanceMetrics.css';
-/*--------------------------------------------------------------------------------------------------------------------------------*/
-interface MetricCardProps {
-  label: string;
-  value: string | number;
-  trend?: 'up' | 'down' | 'neutral' | null; 
-  trendValue?: string;
-}
+import type { MetricCardProps, MainProps } from '../../types/metricCardProps';
 
-interface MainProps {
-  activeSessions: number;
-  modelsDeployed: number;
-}
-/*--------------------------------------------------------------------------------------------------------------------------------*/
 const MetricCard: React.FC<MetricCardProps> = ({ label, value, trend, trendValue }) => {
   const getTrendIcon = () => {
     if (!trend) return null;
@@ -21,21 +9,21 @@ const MetricCard: React.FC<MetricCardProps> = ({ label, value, trend, trendValue
     return '→';
   };
 
-  const getTrendColor = () => {
+  const getTrendClass = () => {
     if (!trend) return '';
-    if (trend === 'up') return '#4CAF50';
-    if (trend === 'down') return '#f44336';
-    return '#666';
+    if (trend === 'up') return 'text-green-600';
+    if (trend === 'down') return 'text-red-600';
+    return 'text-gray-600';
   };
 
   return (
-    <div className="metric-card">
-      <div className="metric-label">{label}</div>
-      <div className="metric-value">{value}</div>
+    <div className="p-5 border border-gray-200 rounded-lg bg-white transition-shadow hover:shadow-md">
+      <div className="text-sm text-gray-500 mb-2 font-medium">{label}</div>
+      <div className="text-2xl font-bold text-black mb-2">{value}</div>
       {trend && trendValue && (
-        <div className="metric-trend" style={{ color: getTrendColor() }}>
-          <span className="trend-icon">{getTrendIcon()}</span>
-          <span className="trend-value">{trendValue}</span>
+        <div className={`text-sm flex items-center gap-1 ${getTrendClass()}`}>
+          <span className="font-bold text-base">{getTrendIcon()}</span>
+          <span className="font-medium">{trendValue}</span>
         </div>
       )}
     </div>
@@ -83,11 +71,11 @@ export default function ModelPerformanceMetrics({ activeSessions, modelsDeployed
       trendValue: ''
     }
   ];
-/*--------------------------------------------------------------------------------------------------------------------------------*/
+  /*--------------------------------------------------------------------------------------------------------------------------------*/
   return (
-    <div className="performance-metrics-container">
-      <h3 className="metrics-title">Model Performance Metrics</h3>
-      <div className="metrics-grid">
+    <div className="my-8">
+      <h3 className="text-2xl font-bold mb-4">Model Performance Metrics</h3>
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {metrics.map((metric, index) => (
           <MetricCard
             key={index}
