@@ -11,6 +11,7 @@ from ml.train_utils import train_model_from_dataframe
 import numpy as np
 from datetime import datetime
 import torch
+import traceback
 
 class ModelPredictView(APIView):
     def get(self, request):
@@ -41,16 +42,10 @@ class ModelPredictView(APIView):
 
         return Response({'prediction': predicted_letter}, status=status.HTTP_200_OK)
 
-# TODO: rene: add to admin panel
-# api/models/
 class ModelListView(APIView):
     def get(self, request):
         models = TrainedModel.objects.all().values('id', 'name')
         return Response({'models': list(models)}, status=status.HTTP_200_OK)
-
-# TODO: dler: add retraining of a chosed model
-# so something like api/models/<model_id>/retrain
-
 
 class ModelRetrainView(APIView):
     parser_classes = [MultiPartParser]
@@ -128,7 +123,6 @@ class ModelRetrainView(APIView):
 
         except Exception as e:
             print(f"DEBUG: CRITICAL ERROR: {str(e)}")
-            import traceback
             traceback.print_exc()
             return Response({'error': str(e)}, status=400)
 
@@ -170,8 +164,6 @@ class ModelTrainView(APIView):
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-# TODO: rene: add to admin panel
-# api/models/<int:model_id>/select/
 class ModelSelectView(APIView):
     def put(self, request, model_id):
         try:
@@ -184,8 +176,6 @@ class ModelSelectView(APIView):
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-# TODO: rene: add to admin panel
-# api/models/<int:model_id>/
 class ModelDeleteView(APIView):
     def delete(self, request, model_id):
         TrainedModel.objects.filter(id=model_id).delete()
