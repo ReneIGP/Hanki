@@ -26,7 +26,7 @@ export function WebCam({ onLandmarksDetected, onHandDetected, isActive = false }
     const [wasHandDetected, setWasHandDetected] = useState(false);
 
     const VIDEO_WIDTH = 696;
-    const VIDEO_HEIGHT = 696;
+    const VIDEO_HEIGHT = 525;
 
     const fingerColors = [
         "#E40303", // red
