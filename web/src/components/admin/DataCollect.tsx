@@ -26,14 +26,14 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
   const [collectedCount, setCollectedCount] = useState<number>(0);
   const [handDetected, setHandDetected] = useState<boolean>(false);
   const [collectedData, setCollectedData] = useState<CollectedData[]>([]);
-  
+
   const sequenceBufferRef = useRef<number[][]>([]);
 
   const handleLandmarksDetected = useCallback((landmarks: number[] | null) => {
     // Update hand detection status
     if (landmarks === null || landmarks.length !== 63) {
       setHandDetected(false);
-      
+
       // If recording and hand is lost, stop recording and show error
       if (isRecording) {
         setIsRecording(false);
@@ -44,16 +44,16 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       }
       return;
     }
-    
+
     setHandDetected(true);
-    
+
     if (!isRecording) {
       return;
     }
-    
+
     // Extract pairwise distance vectors
     const vectors = extractLandmarkVectors(landmarks);
-    
+
     if (vectors.length === FEATURES_PER_FRAME) {
       sequenceBufferRef.current.push(vectors);
       setFrameCount(sequenceBufferRef.current.length);
@@ -83,10 +83,10 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       setIsRecording(false);
       setMessage('Recording stopped. Processing...');
       setMessageType('info');
-      
+
       const originalLength = sequenceBufferRef.current.length;
       const processed = processSequence(sequenceBufferRef.current);
-      
+
       if (processed.length === 0) {
         setMessage(`Too many frames (${originalLength}). Maximum is ${2 * SEQ_LEN}. Sequence discarded.`);
         setMessageType('error');
@@ -112,7 +112,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
 
   const handleSave = () => {
     const buffer = sequenceBufferRef.current;
-    
+
     if (buffer.length !== SEQ_LEN) {
       setMessage(`Need ${SEQ_LEN} frames, currently have ${buffer.length}`);
       setMessageType('error');
@@ -200,7 +200,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
   return (
     <div className="p-8">
       <h2 className="text-3xl font-bold mb-6">Data Collection</h2>
-      
+
       <div className="mb-4">
         <label className="block mb-2 font-bold">
           Sign Label:
@@ -216,14 +216,13 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       </div>
 
       <div className="mb-4">
-        <div className={`p-4 rounded border-2 mb-4 ${
-          isRecording 
-            ? 'bg-red-50 border-red-500' 
+        <div className={`p-4 rounded border-2 mb-4 ${isRecording
+            ? 'bg-red-50 border-red-500'
             : 'bg-green-50 border-green-500'
-        }`}>
-          <strong>Status:</strong> Label: {label || '(none)'} | 
-          Samples Collected: {collectedCount} | 
-          Frames: {frameCount}/{SEQ_LEN} | 
+          }`}>
+          <strong>Status:</strong> Label: {label || '(none)'} |
+          Samples Collected: {collectedCount} |
+          Frames: {frameCount}/{SEQ_LEN} |
           {isRecording ? ' 🔴 RECORDING' : ' ⚪ READY'}
           {handDetected ? ' | ✓ Hand Detected' : ' | ✗ No Hand'}
         </div>
@@ -232,11 +231,10 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
           <button
             onClick={handleStartStopRecording}
             disabled={!label.trim() && !isRecording}
-            className={`px-6 py-3 text-white rounded font-bold ${
-              isRecording 
-                ? 'bg-red-500 hover:bg-red-600' 
+            className={`px-6 py-3 text-white rounded font-bold ${isRecording
+                ? 'bg-red-500 hover:bg-red-600'
                 : 'bg-green-500 hover:bg-green-600'
-            } disabled:bg-gray-400 disabled:cursor-not-allowed`}
+              } disabled:bg-gray-400 disabled:cursor-not-allowed`}
           >
             {isRecording ? 'Stop Recording (SPACE)' : 'Start Recording (SPACE)'}
           </button>
@@ -287,7 +285,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       )}
 
       <div className="mt-8">
-        <WebCam 
+        <WebCam
           onLandmarksDetected={handleLandmarksDetected}
           isActive={true}
         />
