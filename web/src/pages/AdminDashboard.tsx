@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import "../components/admin/AdminDashboard.css";
 import FileUploader from '../components/admin/FileUploader';
 import ModelPerformanceMetrics from '../components/admin/ModelPerformanceMetrics';
 import Retraining from '../components/admin/ReTrainingPanel'; 
@@ -99,7 +98,7 @@ export default function AdminDashboard() {
     };
 
     if (!isAdmin) {
-        return <div className="access-denied">Access Denied</div>;
+        return <div className="p-8 text-red-600">Access Denied</div>;
     }
 
     const activeModelName = useMemo(() => {
@@ -118,20 +117,19 @@ export default function AdminDashboard() {
     };
 
     return (
-        <div className="admin-container">
+        <div className="flex min-h-[calc(100vh-64px)] w-full overflow-hidden relative bg-white text-black">
             {showConfirmation && (
-                <div className="modal-overlay">
-                    <div className="modal-content">
-                        <h3 className="modal-title">Confirm Model Switch</h3>
-                        <p className="modal-text">
-                            Are you sure you want to switch from <strong>{activeModelName}</strong> to{" "}
-                            <strong>{models.find(m => m.id === selectedModelId)?.name ?? "—"}</strong>?
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white p-6 rounded-lg shadow-lg max-w-md w-full">
+                        <h3 className="text-lg font-semibold mb-2">Confirm Model Switch</h3>
+                        <p className="text-sm text-gray-700 mb-4">
+                            Are you sure you want to switch from <strong>{activeModelName}</strong> to <strong>{models.find(m => m.id === selectedModelId)?.name ?? "—"}</strong>?
                         </p>
-                        <div className="modal-buttons">
-                            <button onClick={cancelModelSwitch} className="btn-cancel">
+                        <div className="flex gap-4 justify-end">
+                            <button onClick={cancelModelSwitch} className="px-3 py-1 border rounded bg-gray-100 hover:bg-gray-200">
                                 Cancel
                             </button>
-                            <button onClick={confirmModelSwitch} className="btn-confirm">
+                            <button onClick={confirmModelSwitch} className="px-3 py-1 border rounded bg-green-600 text-white hover:bg-green-700">
                                 Confirm
                             </button>
                         </div>
@@ -139,22 +137,37 @@ export default function AdminDashboard() {
                 </div>
             )}
 
-            <aside className="admin-sidebar">
-                <h3>Admin</h3>
-                <div className="sidebar-nav">
-                    <button onClick={() => setActiveTab("overview")}>Overview</button>
-                    <button onClick={() => setActiveTab("model Control")}>Model Control</button>
-                    <button onClick={() => setActiveTab("retraining")}>Retraining</button>
-                    <button onClick={() => setActiveTab("data collection")}>Data Collection</button>
+            <aside className="w-64 p-6 bg-white border-r border-gray-200 shadow-sm h-[calc(100vh-64px)] sticky top-0 overflow-auto">
+                <div className="flex items-center gap-3 mb-6">
+                    <div className="h-10 w-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 font-semibold">AD</div>
+                    <div>
+                        <h3 className="text-lg font-semibold">Admin</h3>
+                        <div className="text-sm text-gray-500">Administrator Dashboard</div>
+                    </div>
                 </div>
+
+                <nav className="flex flex-col gap-2">
+                    {[
+                        { key: 'overview', label: 'Overview' },
+                        { key: 'model Control', label: 'Model Control' },
+                        { key: 'retraining', label: 'Retraining' },
+                        { key: 'data collection', label: 'Data Collection' },
+                    ].map(item => (
+                        <button
+                            key={item.key}
+                            onClick={() => setActiveTab(item.key)}
+                            className={`text-left px-3 py-2 rounded-md transition-all ${activeTab === item.key ? 'bg-green-100 text-green-800' : 'text-gray-700 hover:bg-gray-100'}`}>
+                            {item.label}
+                        </button>
+                    ))}
+                </nav>
             </aside>
 
-            <main className="admin-main">
-                <h2 className="page-title">{activeTab.toUpperCase()}</h2>
+            <main className="flex-1 p-8 overflow-y-auto max-h-[calc(100vh-64px)]">
 
                 {activeTab === "overview" && (
                     <div>
-                        <div className="active-model-banner">
+                        <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded">
                             <strong>Current Active Model:</strong> {activeModelName}
                         </div>
 
@@ -167,28 +180,29 @@ export default function AdminDashboard() {
 
                 {activeTab === "model Control" && ( 
                     <div>
-                        <div className="active-model-banner">
+                        <h2 className="text-2xl font-bold mb-4">Model Control Dashboard</h2>
+                        <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded">
                             <strong>Current Active Model:</strong> {activeModelName}
                         </div>
 
                         {loading && (
-                            <div style={{ padding: "1rem" }}>Loading models...</div>
+                            <div className="p-4">Loading models...</div>
                         )}
 
                         {error && (
-                            <div className="error" style={{ padding: "1rem", color: "red" }}>{error}</div>
+                            <div className="p-4 text-red-600">{error}</div>
                         )}
 
                         {!loading && !error && (
                             <>
-                                <table className="admin-table">
+                                <table className="w-full mt-4">
                                     <thead>
-                                        <tr>
-                                            <th>Name</th>
-                                            <th>Version</th>
-                                            <th>Status</th>
-                                            <th>Accuracy</th>
-                                            <th>Actions</th>
+                                        <tr className="bg-gray-100 text-left">
+                                            <th className="p-2">Name</th>
+                                            <th className="p-2">Version</th>
+                                            <th className="p-2">Status</th>
+                                            <th className="p-2">Accuracy</th>
+                                            <th className="p-2">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -196,26 +210,21 @@ export default function AdminDashboard() {
                                             <tr
                                                 key={i}
                                                 onClick={() => handleModelClick(r.id)}
-                                                className={`model-row ${activeModelId === r.id ? 'active' : ''}`}
+                                                className={`border-b cursor-pointer transition-colors hover:bg-gray-50 ${activeModelId === r.id ? 'bg-green-100' : ''}`}
                                             >
-                                                <td>
+                                                <td className="p-2">
                                                     {r.name}
                                                     {activeModelId === r.id && (
-                                                        <span className="active-badge">✓ Active</span>
+                                                        <span className="ml-2 text-green-600 font-bold">✓ Active</span>
                                                     )}
                                                 </td>
-                                                <td>{r.version}</td>
-                                                <td>{r.status}</td>
-                                                <td>{r.accuracy}</td>
-                                                <td>
+                                                <td className="p-2">{r.version}</td>
+                                                <td className="p-2">{r.status}</td>
+                                                <td className="p-2">{r.accuracy}</td>
+                                                <td className="p-2">
                                                     <button
                                                         onClick={(e) => handleDeleteModel(e, r.id)}
-                                                        style={{
-                                                            color: 'red',
-                                                            background: 'transparent',
-                                                            border: 'none',
-                                                            cursor: 'pointer'
-                                                        }}
+                                                        className="text-red-600 bg-transparent border-none cursor-pointer"
                                                         title="Delete model"
                                                     >
                                                         Delete
@@ -226,14 +235,14 @@ export default function AdminDashboard() {
 
                                         {tableRows.length === 0 && (
                                             <tr>
-                                                <td colSpan={5} style={{ textAlign: "center", padding: "1rem" }}>
+                                                <td colSpan={5} className="text-center p-4">
                                                     No models found
                                                 </td>
                                             </tr>
                                         )}
                                     </tbody>
                                 </table>
-                                <p className="helper-text">
+                                <p className="mt-4 text-sm text-gray-600">
                                     Click on a model row to switch the active model
                                 </p>
                             </>
@@ -242,20 +251,20 @@ export default function AdminDashboard() {
                 )}
 
                 {activeTab === "retraining" && (
-                    <div className="retraining-tab">
+                    <div>
                         <Retraining />
                     </div>
                 )}
 
                 {activeTab === "data Control" && (
-                    <div className="data-tab">
+                    <div className="p-4">
                         <FileUploader onUpload={handleTrainModel} />
                     </div>
                 )}
 
                    {activeTab === "data collection" && (
-                    <div className="data-collection-tab">
-                        <DataCollection/>
+                    <div>
+                        <DataCollection />
                     </div>
                 )}
             </main>
