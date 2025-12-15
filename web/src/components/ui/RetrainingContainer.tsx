@@ -10,6 +10,8 @@ interface RetrainingContainerProps {
   loading: boolean;
   result: RetrainResult | null;
   error: string | null;
+  showTrainingForm?: boolean;
+  formTitle?: string;
   onModelSelect: (model: Model) => void;
   onFileChange: (file: File | null) => void;
   onEpochsChange: (epochs: number) => void;
@@ -25,6 +27,8 @@ export function RetrainingContainer({
   loading,
   result,
   error,
+  showTrainingForm,
+  formTitle,
   onModelSelect,
   onFileChange,
   onEpochsChange,
@@ -35,7 +39,7 @@ export function RetrainingContainer({
     <div className="max-w-4xl mx-auto p-6 bg-white rounded-lg shadow-lg">
       <h3 className="text-2xl font-bold text-gray-800 mb-6 text-center">Retraining Center</h3>
 
-      {!selectedModel ? (
+      {(!selectedModel && !showTrainingForm) ? (
         // Model list
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {models.length === 0 ? (
@@ -57,25 +61,27 @@ export function RetrainingContainer({
           )}
         </div>
       ) : (
-        // Form
+        // Form (used for retraining or new training)
         <div className="space-y-6">
-          <button
-            className="flex items-center text-blue-600 hover:text-blue-800 transition-colors"
-            onClick={onReset}
-          >
-            ← Back to Models
-          </button>
+          {!showTrainingForm && (
+            <button
+              className="flex items-center text-blue-600 hover:text-blue-800 transition-colors"
+              onClick={onReset}
+            >
+              ← Back to Models
+            </button>
+          )}
 
           <div className="bg-gray-50 p-6 rounded-lg">
             <h4 className="text-xl font-semibold text-gray-800 mb-4">
-              Retrain: {selectedModel.name}
+              {showTrainingForm ? (formTitle ?? 'Train New Model') : `Retrain: ${selectedModel?.name}`}
             </h4>
 
             {!result ? (
               <form onSubmit={onRetrain} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Upload New CSV Data
+                    Upload CSV Data
                   </label>
                   <input
                     type="file"
@@ -110,14 +116,14 @@ export function RetrainingContainer({
                   className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
                   disabled={loading || !file}
                 >
-                  {loading ? "Processing..." : "Start Retraining"}
+                  {loading ? "Processing..." : (showTrainingForm ? 'Start Training' : 'Start Retraining')}
                 </button>
               </form>
             ) : (
               // Success view
               <div className="text-center space-y-4">
                 <div className="text-green-500 text-4xl">✓</div>
-                <h3 className="text-xl font-semibold text-gray-800">Retraining Complete!</h3>
+                <h3 className="text-xl font-semibold text-gray-800">{showTrainingForm ? 'Training Started' : 'Retraining Complete!'}</h3>
                 <div className="grid grid-cols-2 gap-4 max-w-xs mx-auto">
                   <div className="bg-white p-3 rounded-lg border">
                     <div className="text-sm text-gray-600">Total Samples</div>

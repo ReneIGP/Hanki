@@ -160,7 +160,10 @@ class ModelTrainView(APIView):
             new_model.csv_file.save(f"initial_data_{timestamp}.csv", ContentFile(file_content))
             new_model.save()
 
-            return Response({'message': f'Model trained and saved as {model_name}.'}, status=status.HTTP_201_CREATED)
+            return Response({
+                'message': f'Model trained and saved as {model_name}.',
+                'total_samples': len(df),
+                'epochs': epochs,}, status=status.HTTP_201_CREATED)
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
