@@ -202,7 +202,7 @@ export function Education() {
     }, []);
 
     return (
-        <div className="min-h-screen h-screen p-6 font-sans flex flex-col overflow-hidden">
+        <div className="min-h-screen h-screen font-sans flex flex-col">
             <div className="max-w-[1400px] w-full mx-auto flex flex-col h-full">
                 {!isLearning ? (
                     <>

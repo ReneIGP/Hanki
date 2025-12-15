@@ -44,7 +44,7 @@ class ModelPredictView(APIView):
 
 class ModelListView(APIView):
     def get(self, request):
-        models = TrainedModel.objects.all().values('id', 'name')
+        models = TrainedModel.objects.all().values('id', 'name', 'is_active')
         return Response({'models': list(models)}, status=status.HTTP_200_OK)
 
 class ModelRetrainView(APIView):
