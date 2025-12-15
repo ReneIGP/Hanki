@@ -1,4 +1,7 @@
 from django.db import models
+from django.contrib.auth import get_user_model
+# Get the currently active user model
+User = get_user_model()
 
 class TrainedModel(models.Model):
     name = models.CharField(max_length=255)
@@ -8,4 +11,13 @@ class TrainedModel(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     is_active = models.BooleanField(default=False)
 
-
+class UserPrediction(models.Model):
+    model = models.ForeignKey(TrainedModel, on_delete=models.CASCADE)
+    predicted_letter = models.CharField(max_length=255)
+    confidence_score = models.FloatField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE, 
+        related_name='predictions'
+    )
