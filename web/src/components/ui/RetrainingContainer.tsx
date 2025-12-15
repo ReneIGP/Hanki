@@ -37,7 +37,11 @@ export function RetrainingContainer({
 }: RetrainingContainerProps) {
   return (
     <div className="max-w-4xl mx-auto p-6 bg-white rounded-lg shadow-lg">
-      <h3 className="text-2xl font-bold text-gray-800 mb-6 text-center">Retraining Center</h3>
+      {(!showTrainingForm) ? (
+        <h3 className="text-2xl font-bold text-gray-800 mb-6 text-center">Retraining Center</h3>
+      ) : (
+        <h3 className="text-2xl font-bold text-gray-800 mb-6 text-center">Training Center</h3>
+      )}
 
       {(!selectedModel && !showTrainingForm) ? (
         // Model list
@@ -50,11 +54,17 @@ export function RetrainingContainer({
             models.map((model) => (
               <div
                 key={model.id}
-                className="p-4 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
+                className="p-4 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors flex flex-col justify-between"
                 onClick={() => onModelSelect(model)}
               >
-                <div className="text-sm text-gray-600">ID: {model.id}</div>
-                <div className="font-semibold text-gray-800">{model.name}</div>
+                <div className="font-bold text-sm text-gray-600">ID: {model.id}</div>
+                <div
+                  className="font-semibold text-gray-800 line-clamp-2 break-words"
+                  title={model.name}
+                >
+                  {model.name}
+                </div>
+
                 <div className="text-blue-600 text-sm mt-2">Click to Retrain →</div>
               </div>
             ))
@@ -65,7 +75,7 @@ export function RetrainingContainer({
         <div className="space-y-6">
           {!showTrainingForm && (
             <button
-              className="flex items-center text-blue-600 hover:text-blue-800 transition-colors"
+              className="flex items-center cursor-pointer text-blue-600 hover:text-blue-800 transition-colors"
               onClick={onReset}
             >
               ← Back to Models
@@ -86,7 +96,7 @@ export function RetrainingContainer({
                   <input
                     type="file"
                     accept=".csv"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="cursor-pointer w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                     onChange={(e) => onFileChange(e.target.files ? e.target.files[0] : null)}
                   />
                 </div>
@@ -113,7 +123,7 @@ export function RetrainingContainer({
 
                 <button
                   type="submit"
-                  className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+                  className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   disabled={loading || !file}
                 >
                   {loading ? "Processing..." : (showTrainingForm ? 'Start Training' : 'Start Retraining')}
