@@ -45,6 +45,7 @@ export function Education() {
     const [landmarks, setLandmarks] = useState<number[][]>([]);
     const [isHintActive, setIsHintActive] = useState<boolean>(false);
     const [isHandDetected, setIsHandDetected] = useState<boolean>(false);
+    const [modelLoaded, setModelLoaded] = useState<boolean>(true);
 
     const handleLandmarksDetected = useCallback((landmarks: any) => {
         setLandmarks((prevLandmarks) => {
@@ -186,13 +187,30 @@ export function Education() {
         }
     }, [isHandDetected, record]);
 
+    // checks for active model on mount
+    useEffect(() => {
+        const checkModelStatus = async () => {
+            try {
+                const response = await apiClient.get("api/models/status/");
+                setModelLoaded(response.data.active_exists);
+            } catch (error) {
+                console.error("Could not verify model status:", error);
+                setModelLoaded(false);
+            }
+        };
+        checkModelStatus();
+    }, []);
+
     return (
         <div className="min-h-screen h-screen p-6 font-sans flex flex-col overflow-hidden">
             <div className="max-w-[1400px] w-full mx-auto flex flex-col h-full">
                 {!isLearning ? (
                     <>
                         <h1 className="text-4xl text-center">Let's Start Learning!</h1>
-                        <LearningStartScreen onStart={startLearning} />
+                        <LearningStartScreen 
+                            onStart={startLearning}
+                            modelLoaded={modelLoaded}
+                        />
                     </>
                 ) : (
                     <>

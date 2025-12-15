@@ -180,3 +180,8 @@ class ModelDeleteView(APIView):
     def delete(self, request, model_id):
         TrainedModel.objects.filter(id=model_id).delete()
         return Response({'message': f'Model {model_id} deleted.'}, status=status.HTTP_200_OK)
+    
+class ActiveModelCheckView(APIView):
+    def get(self, request):
+        exists = TrainedModel.objects.filter(is_active=True).exists()
+        return Response({'active_exists': exists}, status=status.HTTP_200_OK)
