@@ -14,6 +14,7 @@ class TrainedModel(models.Model):
 class UserPrediction(models.Model):
     model = models.ForeignKey(TrainedModel, on_delete=models.CASCADE)
     predicted_letter = models.CharField(max_length=255)
+    target_letter = models.CharField(max_length=255)
     confidence_score = models.FloatField()
     created_at = models.DateTimeField(auto_now_add=True)
     user = models.ForeignKey(
