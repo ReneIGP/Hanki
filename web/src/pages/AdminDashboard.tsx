@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import FileUploader from '../components/admin/FileUploader';
 import ModelPerformanceMetrics from '../components/admin/ModelPerformanceMetrics';
-import Retraining from '../components/admin/ReTrainingPanel'; 
+import Retraining from '../components/admin/ReTrainingPanel';
 import DataCollection from "@/components/admin/DataCollect";
+import TrainingPanel from '../components/admin/TrainingPanel';
 import { getModels, type TrainedModel, activateModel, trainModel, deleteModel } from "../services/models";
 
 
@@ -150,6 +151,7 @@ export default function AdminDashboard() {
                     {[
                         { key: 'overview', label: 'Overview' },
                         { key: 'model Control', label: 'Model Control' },
+                        { key: 'training', label: 'Training' },
                         { key: 'retraining', label: 'Retraining' },
                         { key: 'data collection', label: 'Data Collection' },
                     ].map(item => (
@@ -171,14 +173,14 @@ export default function AdminDashboard() {
                             <strong>Current Active Model:</strong> {activeModelName}
                         </div>
 
-                        <ModelPerformanceMetrics 
-                            activeSessions={12} 
-                            modelsDeployed={models.length} 
+                        <ModelPerformanceMetrics
+                            activeSessions={12}
+                            modelsDeployed={models.length}
                         />
                     </div>
                 )}
 
-                {activeTab === "model Control" && ( 
+                {activeTab === "model Control" && (
                     <div>
                         <h2 className="text-2xl font-bold mb-4">Model Control Dashboard</h2>
                         <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded">
@@ -256,13 +258,19 @@ export default function AdminDashboard() {
                     </div>
                 )}
 
+                {activeTab === "training" && (
+                    <div>
+                        <TrainingPanel />
+                    </div>
+                )}
+
                 {activeTab === "data Control" && (
                     <div className="p-4">
                         <FileUploader onUpload={handleTrainModel} />
                     </div>
                 )}
 
-                   {activeTab === "data collection" && (
+                {activeTab === "data collection" && (
                     <div>
                         <DataCollection />
                     </div>
