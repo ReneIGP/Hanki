@@ -18,7 +18,6 @@ class ModelPredictView(APIView):
         prediction = "it works"
         return Response({'prediction': prediction}, status=status.HTTP_200_OK)
 
-    # TODO: i don't know how it looks in python, but i would create an interface for the data we are sending in-between the client and server
     def post(self, request):
         landmarks = request.data.get('data')
         if landmarks is None:
@@ -36,11 +35,13 @@ class ModelPredictView(APIView):
                 class_id = int(torch.argmax(probs))
                 label_encoder = encoder['label_encoder']
                 predicted_letter = label_encoder.inverse_transform([class_id])[0]
+                confidence_score = float(probs[class_id])
 
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-        return Response({'prediction': predicted_letter}, status=status.HTTP_200_OK)
+            
+        return Response({'prediction': predicted_letter, 'confidence_score': confidence_score}, status=status.HTTP_200_OK)
 
 class ModelListView(APIView):
     def get(self, request):
