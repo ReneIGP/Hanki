@@ -1,4 +1,4 @@
-import { use, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { LearningStartScreen } from "../components/LearningStartScreen";
 import { SignFlipCard } from "../components/SignFlipCard";
 import { PredictionPanel } from "../components/PredictionPanel";
@@ -186,14 +186,17 @@ export function Education() {
         return () => window.removeEventListener("keydown", handleKeyPress);
     }, [isLearning, showWebcam, isHandDetected]);
 
+    const prevRecordRef = useRef(record);
+
     useEffect(() => {
-        if (record) {
-            //clear landmarks for new recording
+        if (record && !prevRecordRef.current) {
             setLandmarks([]);
             setPrediction("Recording...");
-        } else if (landmarks.length >= 30) {
+        }
+        prevRecordRef.current = record;
+        if (!record && landmarks.length >= 1) {
             makePredictionRequest();
-        } else {
+        } else if (!record) {
             setPrediction("Insufficient Data");
         }
     }, [record]);
