@@ -1,4 +1,4 @@
-import { use, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { LearningStartScreen } from "../components/LearningStartScreen";
 import { SignFlipCard } from "../components/SignFlipCard";
 import { PredictionPanel } from "../components/PredictionPanel";
@@ -85,23 +85,30 @@ export function Education() {
         if (isProcessing) {
             console.error("Already processing a request.");
             window.alert("Already processing a prediction!");
+            return;
+        }
+
+        if (landmarks.length === 0) {
+            setPrediction("Insufficient Data");
+            return;
         }
 
         try {
-            setIsProcessing(true);
+            setIsProcessing(() => true);
+
+            console.log(landmarks);
 
             const response = await apiClient.post("api/models/predict/ ", {
                 data: landmarks,
             });
 
-            console.log(response.data.prediction); // debug
-            const predictionResult = response.data.prediction; // no idea why but prediction does not get updated so i use this local var instead
+            console.log(response.data.prediction);
+            const predictionResult = response.data.prediction;
             setPrediction(predictionResult);
 
-            // if correct sign, change progress and pop from allsigns and add to leanred set
             if (predictionResult === currentCard) {
                 setRemainingSet((prev) => {
-                    const newRemaining = prev.slice(0, -1); // remove the last one
+                    const newRemaining = prev.slice(0, -1);
                     return newRemaining;
                 });
                 pickNextSign();
@@ -112,7 +119,7 @@ export function Education() {
         } finally {
             setIsProcessing(false);
         }
-    }, [isProcessing, currentCard, pickNextSign]);
+    }, [isProcessing, currentCard, pickNextSign, landmarks]);
 
     // TODO: change this so it is an option for the user so he can reset only "alphabet" or "numbers" and start learning again instead of this
     const startLearning = () => {
@@ -167,14 +174,17 @@ export function Education() {
         return () => window.removeEventListener("keydown", handleKeyPress);
     }, [isLearning, showWebcam, isHandDetected]);
 
+    const prevRecordRef = useRef(record);
+
     useEffect(() => {
-        if (record) {
-            //clear landmarks for new recording
+        if (record && !prevRecordRef.current) {
             setLandmarks([]);
             setPrediction("Recording...");
-        } else if (landmarks.length >= 30) {
+        }
+        prevRecordRef.current = record;
+        if (!record && landmarks.length >= 1) {
             makePredictionRequest();
-        } else {
+        } else if (!record) {
             setPrediction("Insufficient Data");
         }
     }, [record]);
