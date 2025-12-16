@@ -57,7 +57,7 @@ class ModelPredictView(APIView):
 
 class ModelListView(APIView):
     def get(self, request):
-        models = TrainedModel.objects.all().values('id', 'name')
+        models = TrainedModel.objects.all().values('id', 'name', 'is_active')
         return Response({'models': list(models)}, status=status.HTTP_200_OK)
 
 class ModelRetrainView(APIView):
@@ -173,7 +173,10 @@ class ModelTrainView(APIView):
             new_model.csv_file.save(f"initial_data_{timestamp}.csv", ContentFile(file_content))
             new_model.save()
 
-            return Response({'message': f'Model trained and saved as {model_name}.'}, status=status.HTTP_201_CREATED)
+            return Response({
+                'message': f'Model trained and saved as {model_name}.',
+                'total_samples': len(df),
+                'epochs': epochs,}, status=status.HTTP_201_CREATED)
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -193,3 +196,8 @@ class ModelDeleteView(APIView):
     def delete(self, request, model_id):
         TrainedModel.objects.filter(id=model_id).delete()
         return Response({'message': f'Model {model_id} deleted.'}, status=status.HTTP_200_OK)
+    
+class ActiveModelCheckView(APIView):
+    def get(self, request):
+        exists = TrainedModel.objects.filter(is_active=True).exists()
+        return Response({'active_exists': exists}, status=status.HTTP_200_OK)

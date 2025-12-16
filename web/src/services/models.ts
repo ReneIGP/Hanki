@@ -3,6 +3,7 @@ import apiClient from "../cfg/api";
 export interface TrainedModel {
     id: number;
     name: string;
+    is_active: boolean;
 }
 
 interface GetModelsResponse {
