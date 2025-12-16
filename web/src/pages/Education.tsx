@@ -81,17 +81,6 @@ export function Education() {
         });
     }, []);
 
-    function upsampleFrames(frames: number[][], targetLength = 30): number[][] {
-        if (frames.length === 0) return [];
-        const result = [];
-        let i = 0;
-        while (result.length < targetLength) {
-            result.push(frames[i % frames.length]);
-            i++;
-        }
-        return result;
-    }
-
     const makePredictionRequest = useCallback(async () => {
         if (isProcessing) {
             console.error("Already processing a request.");
@@ -107,11 +96,10 @@ export function Education() {
         try {
             setIsProcessing(() => true);
 
-            const framesToSend = upsampleFrames(landmarks, 30);
-            console.log(framesToSend);
+            console.log(landmarks);
 
             const response = await apiClient.post("api/models/predict/ ", {
-                data: framesToSend,
+                data: landmarks,
             });
 
             console.log(response.data.prediction);
