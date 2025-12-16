@@ -33,7 +33,12 @@ export default function AdminDashboard() {
                 const data = await getModels();
                 setModels(data);
                 if (data.length > 0 && activeModelId == null) {
-                    setActiveModelId(data[0].id);
+                    let activeModel = data.find((model) => model.is_active === true);
+                    if (activeModel === undefined) {
+                        setActiveModelId(null);
+                    } else {
+                        setActiveModelId(activeModel.id);
+                    }
                 }
             } catch (e: any) {
                 setError(e?.message || "Failed to load models");
