@@ -81,27 +81,46 @@ export function Education() {
         });
     }, []);
 
+    function upsampleFrames(frames: number[][], targetLength = 30): number[][] {
+        if (frames.length === 0) return [];
+        const result = [];
+        let i = 0;
+        while (result.length < targetLength) {
+            result.push(frames[i % frames.length]);
+            i++;
+        }
+        return result;
+    }
+
     const makePredictionRequest = useCallback(async () => {
         if (isProcessing) {
             console.error("Already processing a request.");
             window.alert("Already processing a prediction!");
+            return;
+        }
+
+        if (landmarks.length === 0) {
+            setPrediction("Insufficient Data");
+            return;
         }
 
         try {
-            setIsProcessing(true);
+            setIsProcessing(() => true);
+
+            const framesToSend = upsampleFrames(landmarks, 30);
+            console.log(framesToSend);
 
             const response = await apiClient.post("api/models/predict/ ", {
-                data: landmarks,
+                data: framesToSend,
             });
 
-            console.log(response.data.prediction); // debug
-            const predictionResult = response.data.prediction; // no idea why but prediction does not get updated so i use this local var instead
+            console.log(response.data.prediction);
+            const predictionResult = response.data.prediction;
             setPrediction(predictionResult);
 
-            // if correct sign, change progress and pop from allsigns and add to leanred set
             if (predictionResult === currentCard) {
                 setRemainingSet((prev) => {
-                    const newRemaining = prev.slice(0, -1); // remove the last one
+                    const newRemaining = prev.slice(0, -1);
                     return newRemaining;
                 });
                 pickNextSign();
@@ -112,7 +131,7 @@ export function Education() {
         } finally {
             setIsProcessing(false);
         }
-    }, [isProcessing, currentCard, pickNextSign]);
+    }, [isProcessing, currentCard, pickNextSign, landmarks]);
 
     // TODO: change this so it is an option for the user so he can reset only "alphabet" or "numbers" and start learning again instead of this
     const startLearning = () => {
