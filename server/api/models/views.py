@@ -41,14 +41,13 @@ class ModelPredictView(APIView):
                 confidence_score = float(probs[class_id])
 
             # save prediction to stats table
-            user = get_user(request)
-            UserPrediction.objects.create({
-                model: TrainedModel.objects.filter(is_active=True).first(),
-                predicted_letter: predicted_letter,
-                target_letter: target_letter,
-                confidence_score: confidence_score,
-                user: user.id
-            })
+            UserPrediction.objects.create(
+                model = TrainedModel.objects.filter(is_active=True).first(),
+                predicted_letter = predicted_letter,
+                target_letter = target_letter,
+                confidence_score = confidence_score,
+                user = request.user
+            )
 
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
