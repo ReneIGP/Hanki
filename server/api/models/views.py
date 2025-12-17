@@ -1,5 +1,5 @@
 from django.core.files.base import ContentFile
-from rest_framework.views import APIView
+from rest_framework.decorators import api_view, parser_classes
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser
@@ -13,178 +13,157 @@ from datetime import datetime
 import torch
 import traceback
 
-class ModelPredictView(APIView):
-    def get(self, request):
-        prediction = "it works"
-        return Response({'prediction': prediction}, status=status.HTTP_200_OK)
+@api_view(["POST"])
+def predictGesture(request):
+    landmarks = request.data.get("data")
 
-    # TODO: i don't know how it looks in python, but i would create an interface for the data we are sending in-between the client and server
-    def post(self, request):
-        landmarks = request.data.get('data')
-        if landmarks is None:
-            return Response({'error': 'No input data provided.'}, status=status.HTTP_400_BAD_REQUEST)
-        
-        try:
-            sample = prep_data_for_model(landmarks)
-            model, encoder = load_latest_model_and_encoder()
-            sample = np.stack(sample)
-            sample = torch.tensor(sample, dtype=torch.float32).unsqueeze(0)
+    if landmarks is None:
+        return Response({"error": "No input data provided."}, status=status.HTTP_400_BAD_REQUEST)
 
-            with torch.no_grad():
-                outputs = model(sample)
-                probs = torch.nn.functional.softmax(outputs, dim=1)[0]
-                class_id = int(torch.argmax(probs))
-                label_encoder = encoder['label_encoder']
-                predicted_letter = label_encoder.inverse_transform([class_id])[0]
+    try:
+        model, encoder = load_latest_model_and_encoder()
 
-        except Exception as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        sample = prep_data_for_model(landmarks)
+        sample = np.stack(sample)
+        sample = torch.tensor(sample, dtype=torch.float32).unsqueeze(0)
 
-        return Response({'prediction': predicted_letter}, status=status.HTTP_200_OK)
+        with torch.no_grad():
+            outputs = model(sample)
+            probs = torch.nn.functional.softmax(outputs, dim=1)[0]
+            class_id = int(torch.argmax(probs))
+            label_encoder = encoder['label_encoder']
+            predicted_letter = label_encoder.inverse_transform([class_id])[0]
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-class ModelListView(APIView):
-    def get(self, request):
-        models = TrainedModel.objects.all().values('id', 'name', 'is_active')
-        return Response({'models': list(models)}, status=status.HTTP_200_OK)
+    return Response({"prediction": predicted_letter}, status=status.HTTP_200_OK)
 
-class ModelRetrainView(APIView):
-    parser_classes = [MultiPartParser]
+@api_view(["GET"])
+def getAllModels(request):
+    try:
+        models = TrainedModel.objects.all().values("id", "name", "is_active")
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    def post(self, request, model_id):
-        print(f"DEBUG: Starting retrain for Model {model_id}")
+    return Response({"models": list(models)}, status=status.HTTP_200_OK)
 
-        # get the existing model
-        try:
-            existing_model = TrainedModel.objects.get(id=model_id)
-        except TrainedModel.DoesNotExist:
-            return Response({'error': 'Model not found.'}, status=status.HTTP_404_NOT_FOUND)
+@api_view(["POST"])
+@parser_classes([MultiPartParser])
+def trainNewModel(request):
+    csv_file = request.FILES.get("file")
 
-        #get the  new csv file
-        new_csv_file = request.FILES.get('file')
-        if not new_csv_file:
-            return Response({'error': 'No CSV file uploaded.'}, status=status.HTTP_400_BAD_REQUEST)
+    if not csv_file:
+        return Response({"error": "No CSV file uploaded."}, status=status.HTTP_400_BAD_REQUEST)
 
-        try:
-            print("DEBUG: Reading NEW CSV...")
-            df_new = pd.read_csv(io.StringIO(new_csv_file.read().decode('utf-8')))
-            print(f"DEBUG: New CSV loaded. Rows: {len(df_new)}") 
-            
-            #get existing history and combine
-            if existing_model.csv_file:
-                print("DEBUG: Found existing history file. Attempting to read...") 
-                
-                try:
-                    with existing_model.csv_file.open('rb') as f:
-                        old_content = f.read().decode('utf-8')
-                        df_old = pd.read_csv(io.StringIO(old_content))
-                    print(f"DEBUG: Old CSV loaded. Rows: {len(df_old)}") 
-                    
-                    df_combined = pd.concat([df_old, df_new], ignore_index=True)
-                except Exception as file_error:
-                    print(f"DEBUG: Failed to read old file: {file_error}")
+    try:
+        file_content = csv_file.read().decode()
+        df = pd.read_csv(io.StringIO(file_content))
 
-                    df_combined = df_new
-            else:
-                print("DEBUG: No history file found. Starting fresh.")
+        if "label" not in df.columns:
+            return Response({"error": "CSV must contain 'label' column"}, status=status.HTTP_400_BAD_REQUEST)
+
+        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        num_classes = df['label'].nunique()
+        epochs = int(request.data.get("epochs", 10))
+
+        model_name = f"{timestamp}_model_{num_classes}classes_{epochs}_epochs"
+        model_bytes, encoder_bytes = train_model_from_dataframe(df, epochs=epochs)
+
+        new_model = TrainedModel(
+            name=model_name,
+            model_file=model_bytes,
+            encoder_file=encoder_bytes
+        )
+        new_model.csv_file.save(f"{timestamp}_initial_data.csv", ContentFile(file_content))
+        new_model.save()
+
+        return Response({
+            "message": f"Model trained and saved as: {model_name}",
+            "total_samples": len(df),
+            "epochs": epochs
+        }, status=status.HTTP_201_CREATED)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+@api_view(["POST"])
+@parser_classes([MultiPartParser])
+def retrainModelById(request, model_id):
+    try:
+        existing_model =  TrainedModel.objects.get(id=model_id)
+    except TrainedModel.DoesNotExist:
+        return Response({"error": "Model not found."}, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    new_csv_file = request.FILES.get("file")
+
+    if not new_csv_file:
+        return Response({"error": "Missing CSV file."}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        df_new = pd.read_csv(io.StringIO(new_csv_file.read().decode("utf-8")))
+        if existing_model.csv_file:
+            try:
+                with existing_model.csv_file.open("rb") as f:
+                    old_content = f.read().decode("utf-8")
+                    df_old = pd.read_csv(io.StringIO(old_content))
+                df_combined = pd.concat([df_old, df_new], ignore_index=True)
+            except Exception as e:
+                print(f"Exception thrown in retrainModelById: {str(e)}")
                 df_combined = df_new
+        else:
+            df_combined = df_new
 
-            print(f"DEBUG: Combined Data Rows: {len(df_combined)}")
+        if "label" not in df_combined.columns:
+            return Response({"error": "CSV file missing 'label' column"}, status=status.HTTP_400_BAD_REQUEST)
 
-            if "label" not in df_combined.columns:
-                return Response({'error': 'CSV must include a "label" column.'}, status=400)
+        epochs = int(request.data.get("epochs", 10))
+        model_bytes, encoder_bytes = train_model_from_dataframe(df_combined, epochs=epochs)
+        existing_model.model_file = model_bytes
+        existing_model.encoder_file = encoder_bytes
+        new_csv_content = df_combined.to_csv(index=False)
+        num_classes = df_combined['label'].nunique()
+        epochs = int(request.data.get("epochs", 10))
+        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        existing_model.csv_file.save(f"{timestamp}_combined_data.csv", ContentFile(new_csv_content))
+        existing_model.name = f"{timestamp}_model_{num_classes}classes_{epochs}_epochs_retrained"
+        existing_model.save()
 
-            epochs = int(request.data.get("epochs", 10))
+        return Response({
+            "message": "Model retrained successfully.",
+            "total_samples": len(df_combined),
+            "epochs": epochs,
+        }, status=status.HTTP_200_OK)
 
-            #train
-            print("DEBUG: Starting Training...")
-            model_bytes, encoder_bytes = train_model_from_dataframe(df_combined, epochs=epochs)
-            print("DEBUG: Training Finished.")
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-            #save results
-            existing_model.model_file = model_bytes
-            existing_model.encoder_file = encoder_bytes
-            
-            print("DEBUG: Saving new CSV history...")
-            new_csv_content = df_combined.to_csv(index=False)
-            timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-            
-            #save the combined file
-            existing_model.csv_file.save(f"combined_data_{timestamp}.csv", ContentFile(new_csv_content))
-            
-            existing_model.name = f"{existing_model.name.split('_retrained')[0]}_retrained_{timestamp}"
-            existing_model.save()
-            print("DEBUG: Saved successfully.")
 
-            return Response({
-                "message": "Model retrained successfully",
-                "total_samples": len(df_combined),
-                "epochs": epochs,
-            }, status=200)
+@api_view(["PUT"])
+def selectModelById(request, model_id):
+    try:
+        TrainedModel.objects.update(is_active=False)
+        updated = TrainedModel.objects.filter(id=model_id).update(is_active=True)
+        if updated == 0:
+            return Response({"error": "Model not found."}, status=status.HTTP_404_NOT_FOUND)
+        else:
+            return Response({"message": f"Model {model_id}  set as active."}, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-        except Exception as e:
-            print(f"DEBUG: CRITICAL ERROR: {str(e)}")
-            traceback.print_exc()
-            return Response({'error': str(e)}, status=400)
-
-class ModelTrainView(APIView):
-    parser_classes = [MultiPartParser]
-
-    def post(self, request):
-        csv_file = request.FILES.get('file')
-        if not csv_file:
-            return Response({'error': 'No CSV file uploaded.'}, status=status.HTTP_400_BAD_REQUEST)
-        try:
-            #read CSV content
-            file_content = csv_file.read().decode()
-            df = pd.read_csv(io.StringIO(file_content))
-            
-            if 'label' not in df.columns:
-                 return Response({'error': 'CSV must contain "label" column'}, status=400)
-
-            num_classes = df['label'].nunique()
-            epochs = int(request.data.get('epochs', 10))
-
-            timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-            model_name = f"asl_model_{num_classes}classes_{epochs}epochs_{timestamp}"
-
-            #train
-            model_bytes, encoder_bytes = train_model_from_dataframe(df, epochs=epochs)
-
-            new_model = TrainedModel(
-                name=model_name,
-                model_file=model_bytes,
-                encoder_file=encoder_bytes
-            )
-            
-            #save initial csv so we can use later
-            new_model.csv_file.save(f"initial_data_{timestamp}.csv", ContentFile(file_content))
-            new_model.save()
-
-            return Response({
-                'message': f'Model trained and saved as {model_name}.',
-                'total_samples': len(df),
-                'epochs': epochs,}, status=status.HTTP_201_CREATED)
-        except Exception as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-class ModelSelectView(APIView):
-    def put(self, request, model_id):
-        try:
-            TrainedModel.objects.update(is_active=False)
-            updated = TrainedModel.objects.filter(id=model_id).update(is_active=True)
-            if updated == 0:
-                return Response({'error': 'Model not found.'}, status=status.HTTP_404_NOT_FOUND)
-            else:
-                return Response({'message': f'Model {model_id} set as active.'}, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-class ModelDeleteView(APIView):
-    def delete(self, request, model_id):
+@api_view(["DELETE"])
+def deleteModelById(request, model_id):
+    try:
         TrainedModel.objects.filter(id=model_id).delete()
-        return Response({'message': f'Model {model_id} deleted.'}, status=status.HTTP_200_OK)
-    
-class ActiveModelCheckView(APIView):
-    def get(self, request):
-        exists = TrainedModel.objects.filter(is_active=True).exists()
-        return Response({'active_exists': exists}, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    return Response({"message": f"Model {model_id} deleted."}, status=status.HTTP_200_OK)
+
+
+@api_view(["GET"])
+def getActiveModel(request):
+    active = TrainedModel.objects.filter(is_active=True).first()
+    active_id = active.id if active else None
+    return Response({"active_model_id": active_id}, status=status.HTTP_200_OK)
+
