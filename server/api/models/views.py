@@ -1,22 +1,24 @@
 from django.core.files.base import ContentFile
-from rest_framework.decorators import api_view, parser_classes
-from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import MultiPartParser
+from rest_framework.permissions import IsAuthenticated
 from .models import TrainedModel, UserPrediction
-from api.models.util import load_model_and_encoder_by_id, load_latest_model_and_encoder, prep_data_for_model
+from api.models.util import load_latest_model_and_encoder, prep_data_for_model
 import pandas as pd
 import io
 from ml.train_utils import train_model_from_dataframe
 import numpy as np
 from datetime import datetime
 import torch
-import traceback
+
 
 def get_timestamp():
     return datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
 @api_view(["POST"])
+@permission_classes([IsAuthenticated])
 def predictGesture(request):
     landmarks = request.data.get("data")
 
@@ -42,6 +44,7 @@ def predictGesture(request):
     return Response({"prediction": predicted_letter}, status=status.HTTP_200_OK)
 
 @api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def getAllModels(request):
     try:
         models = TrainedModel.objects.all().values("id", "name", "is_active")
@@ -52,6 +55,7 @@ def getAllModels(request):
 
 @api_view(["POST"])
 @parser_classes([MultiPartParser])
+@permission_classes([IsAuthenticated])
 def trainNewModel(request):
     csv_file = request.FILES.get("file")
 
@@ -90,6 +94,7 @@ def trainNewModel(request):
 
 @api_view(["POST"])
 @parser_classes([MultiPartParser])
+@permission_classes([IsAuthenticated])
 def retrainModelById(request, model_id):
     try:
         existing_model =  TrainedModel.objects.get(id=model_id)
@@ -143,6 +148,7 @@ def retrainModelById(request, model_id):
 
 
 @api_view(["PUT"])
+@permission_classes([IsAuthenticated])
 def selectModelById(request, model_id):
     try:
         TrainedModel.objects.update(is_active=False)
@@ -155,6 +161,7 @@ def selectModelById(request, model_id):
         return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 @api_view(["DELETE"])
+@permission_classes([IsAuthenticated])
 def deleteModelById(request, model_id):
     try:
         TrainedModel.objects.filter(id=model_id).delete()
@@ -165,6 +172,7 @@ def deleteModelById(request, model_id):
 
 
 @api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def getActiveModel(request):
     active = TrainedModel.objects.filter(is_active=True).first()
     active_id = active.id if active else None
