@@ -1,9 +1,10 @@
 from django.core.files.base import ContentFile
+from django.contrib.auth import get_user
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser
-from .models import TrainedModel
+from .models import TrainedModel, UserPrediction
 from api.models.util import load_model_and_encoder_by_id, load_latest_model_and_encoder, prep_data_for_model
 import pandas as pd
 import io
@@ -18,9 +19,10 @@ class ModelPredictView(APIView):
         prediction = "it works"
         return Response({'prediction': prediction}, status=status.HTTP_200_OK)
 
-    # TODO: i don't know how it looks in python, but i would create an interface for the data we are sending in-between the client and server
     def post(self, request):
         landmarks = request.data.get('data')
+        target_letter = request.data.get('target')
+
         if landmarks is None:
             return Response({'error': 'No input data provided.'}, status=status.HTTP_400_BAD_REQUEST)
         
@@ -36,11 +38,21 @@ class ModelPredictView(APIView):
                 class_id = int(torch.argmax(probs))
                 label_encoder = encoder['label_encoder']
                 predicted_letter = label_encoder.inverse_transform([class_id])[0]
+                confidence_score = float(probs[class_id])
+
+            # save prediction to stats table
+            UserPrediction.objects.create(
+                model = TrainedModel.objects.filter(is_active=True).first(),
+                predicted_letter = predicted_letter,
+                target_letter = target_letter,
+                confidence_score = confidence_score,
+                user = request.user
+            )
 
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-        return Response({'prediction': predicted_letter}, status=status.HTTP_200_OK)
+        return Response({'prediction': predicted_letter, 'confidence_score': confidence_score}, status=status.HTTP_200_OK)
 
 class ModelListView(APIView):
     def get(self, request):

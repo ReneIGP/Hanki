@@ -9,46 +9,56 @@ import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
 import { NotFound } from "./pages/NotFound";
 import AdminDashboard from "./pages/AdminDashboard";
+import { UserStats } from "./pages/UserStats";
 
 function App() {
-    return (
-        <AuthProvider>
-            <BrowserRouter>
-                <Navigation />
-                <div className="p-8 w-full h-dvh">
-                    <Routes>
-                        <Route path="/login" element={<Login />} />
-                        <Route path="/signup" element={<Signup />} />
-                        <Route
-                            path="/"
-                            element={
-                                <ProtectedRoute>
-                                    <Home />
-                                </ProtectedRoute>
-                            }
-                        />
-                        <Route
-                            path="/admin"
-                            element={
-                                <ProtectedRoute>
-                                    <AdminDashboard />
-                                </ProtectedRoute>
-                            }
-                            />
-                        <Route 
-                            path="/learn" 
-                            element={
-                                <ProtectedRoute>
-                                    <Education />
-                                </ProtectedRoute>
-                            } 
-                        />
-                        <Route path="*" element={<NotFound />} />
-                    </Routes>
-                </div>
-            </BrowserRouter>
-        </AuthProvider>
-    );
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Navigation />
+        <div className="p-8 w-full h-dvh">
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute>
+                  <Home />{" "}
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/learn"
+              element={
+                <ProtectedRoute>
+                  <Education />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/stats"
+              element={
+                <ProtectedRoute>
+                  <UserStats />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </div>
+      </BrowserRouter>
+    </AuthProvider>
+  );
 }
 
 export default App;

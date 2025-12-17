@@ -1,16 +1,21 @@
 import json
 import os
-from rest_framework.test import APITestCase
+from django.contrib.auth.models import User
+from rest_framework.test import APITransactionTestCase
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework import status
 
-class PredictApiTests(APITestCase):
+class PredictApiTests(APITransactionTestCase):
+    reset_sequences = True
+
     def setUp(self):
+        self.user = User.objects.create_user(username='testuser', password='testpassword')
+        self.client.force_authenticate(user=self.user)
+
         base_path = os.path.dirname(__file__)
         fixture_path = os.path.join(base_path, 'fixtures', 'landmarks.csv')
 
         try:
-            # 2. Read the file content in binary mode
             with open(fixture_path, 'rb') as f:
                 file_content = f.read()
         except FileNotFoundError:
@@ -31,7 +36,6 @@ class PredictApiTests(APITestCase):
         )
 
         all_models = self.client.get('/api/models/')
-        print("Available models:", all_models.data)
 
         self.assertEqual(
             all_models.status_code, 
@@ -85,6 +89,8 @@ class PredictApiTests(APITestCase):
                     # Load the specific JSON payload for this letter
                     payload = self.load_fixture(letter, file)
                     print(f"Testing letter: {letter}")
+
+                    payload.update({'target': letter})
 
                     # Make the Request
                     response = self.client.post('/api/models/predict/', payload, format='json')

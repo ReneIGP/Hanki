@@ -4,6 +4,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 from .serlializer import UserRegistrationSerializer
+from django.db.models import Count, Case, When, Value, F, FloatField
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
@@ -55,3 +56,32 @@ def profile(request):
         'is_staff': user.is_staff,
         'date_joined': user.date_joined,
     }, status=status.HTTP_200_OK)
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def getStats(request): 
+    user = request.user
+    predictions = user.predictions.annotate(
+        match=Case(
+            When(predicted_letter=F('target_letter'), then=Value(1)),
+            default=Value(0),
+            output_field=FloatField()
+        )
+    )
+    # Group by target_letter and calculate statistics for each letter
+    stats = predictions.values('target_letter').annotate(
+        total_count=Count('target_letter'), 
+        matched_count=Count('match', filter=Case(
+            When(match=1, then=Value(1)),
+            default=Value(0),
+            output_field=FloatField()
+        )), 
+    )
+    
+    for stat in stats:
+        if stat['total_count'] > 0:
+            stat['match_percentage'] = (stat['matched_count'] / stat['total_count']) * 100
+        else:
+            stat['match_percentage'] = 0
+
+    return Response(stats, status=status.HTTP_200_OK)
