@@ -100,6 +100,7 @@ export function Education() {
 
             const response = await apiClient.post("api/models/predict/ ", {
                 data: landmarks,
+                target: currentCard
             });
 
             console.log(response.data.prediction);

@@ -16,6 +16,7 @@ export function Navigation() {
     const menuItems = [
         { name: "Home", to: "/" },
         { name: "Start Learning", to: "/learn" },
+        { name: "Statistics", to: "/stats" },
     ];
 
     return (

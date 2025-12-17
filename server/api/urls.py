@@ -10,7 +10,7 @@ from api.models.views import (
     deleteModelById,
     getActiveModel,
 )
-from api.user.views import signup
+from api.user.views import signup, getStats
 
 router = routers.DefaultRouter()
 #add class views

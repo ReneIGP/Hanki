@@ -3,7 +3,7 @@ from rest_framework.decorators import api_view, parser_classes
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser
-from .models import TrainedModel
+from .models import TrainedModel, UserPrediction
 from api.models.util import load_model_and_encoder_by_id, load_latest_model_and_encoder, prep_data_for_model
 import pandas as pd
 import io
