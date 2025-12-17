@@ -13,6 +13,9 @@ from datetime import datetime
 import torch
 import traceback
 
+def get_timestamp():
+    return datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+
 @api_view(["POST"])
 def predictGesture(request):
     landmarks = request.data.get("data")
@@ -62,7 +65,7 @@ def trainNewModel(request):
         if "label" not in df.columns:
             return Response({"error": "CSV must contain 'label' column"}, status=status.HTTP_400_BAD_REQUEST)
 
-        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        timestamp = get_timestamp()
         num_classes = df['label'].nunique()
         epochs = int(request.data.get("epochs", 10))
 
@@ -124,7 +127,7 @@ def retrainModelById(request, model_id):
         new_csv_content = df_combined.to_csv(index=False)
         num_classes = df_combined['label'].nunique()
         epochs = int(request.data.get("epochs", 10))
-        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        timestamp = get_timestamp()
         existing_model.csv_file.save(f"{timestamp}_combined_data.csv", ContentFile(new_csv_content))
         existing_model.name = f"{timestamp}_model_{num_classes}classes_{epochs}_epochs_retrained"
         existing_model.save()
