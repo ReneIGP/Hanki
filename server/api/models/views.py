@@ -72,7 +72,9 @@ def trainNewModel(request):
         if "label" not in df.columns:
             return Response({"error": "CSV must contain 'label' column"}, status=status.HTTP_400_BAD_REQUEST)
 
-        train_df, test_df = train_test_split(df, test_size=0.2, random_state=42)
+        train_df, test_df = train_test_split(
+            df, test_size=0.2, random_state=42, stratify=df["label"]
+        )
         timestamp = get_timestamp()
         num_classes = df['label'].nunique()
         epochs = int(request.data.get("epochs", 10))
@@ -168,7 +170,9 @@ def retrainModelById(request, model_id):
         if "label" not in df_combined.columns:
             return Response({"error": "CSV file missing 'label' column"}, status=status.HTTP_400_BAD_REQUEST)
 
-        train_df, test_df = train_test_split(df_combined, test_size=0.2, random_state=42)
+        train_df, test_df = train_test_split(
+            df_combined, test_size=0.2, random_state=42, stratify=df_combined["label"]
+        )
         timestamp = get_timestamp()
         num_classes = df_combined['label'].nunique()
         epochs = int(request.data.get("epochs", 10))
