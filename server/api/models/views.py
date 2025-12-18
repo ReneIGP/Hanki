@@ -13,7 +13,7 @@ import numpy as np
 from datetime import datetime
 import torch
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import precision_score, recall_score, f1_score
+from sklearn.metrics import precision_score, recall_score, f1_score, accuracy_score, confusion_matrix, classification_report
 import pickle
 
 
@@ -96,10 +96,17 @@ def trainNewModel(request):
         precision = precision_score(y_true=y_test, y_pred=y_pred, average="weighted", zero_division=0)
         recall = recall_score(y_true=y_test, y_pred=y_pred, average="weighted", zero_division=0)
         f1 = f1_score(y_true=y_test, y_pred=y_pred, average="weighted", zero_division=0)
+        accuracy = accuracy_score(y_true=y_test, y_pred=y_pred)
+        conf_matrix = (confusion_matrix(y_true=y_test, y_pred=y_pred)).tolist()
+        class_report = classification_report(y_true=y_test, y_pred=y_pred, output_dict=True)
+
 
         print("precision: ", precision)
         print("recall: ", recall)
         print("f1: ", f1)
+        print("accuracy: ", accuracy)
+        print("confusion matrix: ", conf_matrix)
+        print("classfication report: ", class_report)
 
         new_model = TrainedModel(
             name=model_name,
@@ -115,7 +122,10 @@ def trainNewModel(request):
             "epochs": epochs,
             "precision": precision,
             "recall": recall,
-            "f1_score": f1
+            "f1_score": f1,
+            "accuracy": accuracy,
+            "confussion_matrix": conf_matrix,
+            "classification_report": class_report,
         }, status=status.HTTP_201_CREATED)
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
