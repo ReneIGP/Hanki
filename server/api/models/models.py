@@ -16,6 +16,13 @@ class TrainedModel(models.Model):
     accuracy = models.FloatField(null=True, blank=True)
     confusion_matrix = models.JSONField(null=True, blank=True)
     classification_report = models.JSONField(null=True, blank=True)
+    previous_model = models.ForeignKey(
+        'self',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='next_versions'
+    )
 
 class UserPrediction(models.Model):
     model = models.ForeignKey(TrainedModel, on_delete=models.CASCADE)

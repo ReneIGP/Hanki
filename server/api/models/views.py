@@ -141,14 +141,13 @@ def trainNewModel(request):
 @permission_classes([IsAuthenticated])
 def retrainModelById(request, model_id):
     try:
-        existing_model =  TrainedModel.objects.get(id=model_id)
+        existing_model = TrainedModel.objects.get(id=model_id)
     except TrainedModel.DoesNotExist:
         return Response({"error": "Model not found."}, status=status.HTTP_404_NOT_FOUND)
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
     new_csv_file = request.FILES.get("file")
-
     if not new_csv_file:
         return Response({"error": "Missing CSV file."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -169,23 +168,64 @@ def retrainModelById(request, model_id):
         if "label" not in df_combined.columns:
             return Response({"error": "CSV file missing 'label' column"}, status=status.HTTP_400_BAD_REQUEST)
 
-        epochs = int(request.data.get("epochs", 10))
-        model_bytes, encoder_bytes = train_model_from_dataframe(df_combined, epochs=epochs)
-        existing_model.model_file = model_bytes
-        existing_model.encoder_file = encoder_bytes
-        new_csv_content = df_combined.to_csv(index=False)
+        train_df, test_df = train_test_split(df_combined, test_size=0.2, random_state=42)
+        timestamp = get_timestamp()
         num_classes = df_combined['label'].nunique()
         epochs = int(request.data.get("epochs", 10))
-        timestamp = get_timestamp()
-        existing_model.csv_file.save(f"{timestamp}_combined_data.csv", ContentFile(new_csv_content))
-        existing_model.name = f"{timestamp}_model_{num_classes}classes_{epochs}_epochs_retrained"
-        existing_model.save()
+
+        model_name = f"{timestamp}_model_{num_classes}classes_{epochs}_epochs"
+        model_bytes, encoder_bytes, model = train_model_from_dataframe(train_df, epochs=epochs)
+
+        x_test = test_df.drop("label", axis=1).values
+        x_test = x_test.reshape(-1, 30, 630)
+        x_test_tensor = torch.tensor(x_test, dtype=torch.float32)
+        y_test = test_df["label"].values
+        model.eval()
+
+        with torch.no_grad():
+            outputs = model(x_test_tensor)
+            y_pred_indices = torch.argmax(outputs, dim=1).cpu().numpy()
+
+        label_encoder = pickle.loads(encoder_bytes)['label_encoder']
+        y_pred = label_encoder.inverse_transform(y_pred_indices)
+
+        precision = precision_score(y_true=y_test, y_pred=y_pred, average="weighted", zero_division=0)
+        recall = recall_score(y_true=y_test, y_pred=y_pred, average="weighted", zero_division=0)
+        f1 = f1_score(y_true=y_test, y_pred=y_pred, average="weighted", zero_division=0)
+        accuracy = accuracy_score(y_true=y_test, y_pred=y_pred)
+        conf_matrix = (confusion_matrix(y_true=y_test, y_pred=y_pred)).tolist()
+        class_report = classification_report(y_true=y_test, y_pred=y_pred, output_dict=True)
+
+        new_csv_content = df_combined.to_csv(index=False)
+
+        new_model = TrainedModel(
+            name=model_name,
+            model_file=model_bytes,
+            encoder_file=encoder_bytes,
+            precision=precision,
+            recall=recall,
+            f1_score=f1,
+            accuracy=accuracy,
+            confusion_matrix=conf_matrix,
+            classification_report=class_report,
+            previous_model=existing_model
+        )
+        new_model.csv_file.save(f"{timestamp}_combined_data.csv", ContentFile(new_csv_content))
+        new_model.save()
 
         return Response({
-            "message": "Model retrained successfully.",
+            "message": "Model retrained successfully",
+            "new_model_id": new_model.id,
             "total_samples": len(df_combined),
             "epochs": epochs,
-        }, status=status.HTTP_200_OK)
+            "precision": precision,
+            "recall": recall,
+            "f1_score": f1,
+            "accuracy": accuracy,
+            "confusion_matrix": conf_matrix,
+            "classification_report": class_report,
+            "previous_model_id": existing_model.id
+        }, status=status.HTTP_201_CREATED)
 
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
