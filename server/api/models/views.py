@@ -100,18 +100,24 @@ def trainNewModel(request):
         conf_matrix = (confusion_matrix(y_true=y_test, y_pred=y_pred)).tolist()
         class_report = classification_report(y_true=y_test, y_pred=y_pred, output_dict=True)
 
-
-        print("precision: ", precision)
-        print("recall: ", recall)
-        print("f1: ", f1)
-        print("accuracy: ", accuracy)
-        print("confusion matrix: ", conf_matrix)
-        print("classfication report: ", class_report)
+        # TODO: to be deleted at the end
+        # print("precision: ", precision)
+        # print("recall: ", recall)
+        # print("f1: ", f1)
+        # print("accuracy: ", accuracy)
+        # print("confusion matrix: ", conf_matrix)
+        # print("classfication report: ", class_report)
 
         new_model = TrainedModel(
             name=model_name,
             model_file=model_bytes,
-            encoder_file=encoder_bytes
+            encoder_file=encoder_bytes,
+            precision=precision,
+            recall=recall,
+            f1_score=f1,
+            accuracy=accuracy,
+            confusion_matrix=conf_matrix,
+            classification_report=class_report
         )
         new_model.csv_file.save(f"{timestamp}_initial_data.csv", ContentFile(file_content))
         new_model.save()

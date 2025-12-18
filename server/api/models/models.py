@@ -7,9 +7,15 @@ class TrainedModel(models.Model):
     name = models.CharField(max_length=255)
     model_file = models.BinaryField()
     encoder_file = models.BinaryField()
-    csv_file = models.FileField(upload_to='training_data/', null=True, blank=True) 
+    csv_file = models.FileField(upload_to='training_data/', null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     is_active = models.BooleanField(default=False)
+    precision = models.FloatField(null=True, blank=True)
+    recall = models.FloatField(null=True, blank=True)
+    f1_score = models.FloatField(null=True, blank=True)
+    accuracy = models.FloatField(null=True, blank=True)
+    confusion_matrix = models.JSONField(null=True, blank=True)
+    classification_report = models.JSONField(null=True, blank=True)
 
 class UserPrediction(models.Model):
     model = models.ForeignKey(TrainedModel, on_delete=models.CASCADE)
@@ -19,6 +25,6 @@ class UserPrediction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     user = models.ForeignKey(
         User,
-        on_delete=models.CASCADE, 
+        on_delete=models.CASCADE,
         related_name='predictions'
     )
