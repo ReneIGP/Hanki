@@ -12,6 +12,9 @@ from ml.train_utils import train_model_from_dataframe
 import numpy as np
 from datetime import datetime
 import torch
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import precision_score, recall_score, f1_score
+import pickle
 
 
 def get_timestamp():
@@ -69,12 +72,34 @@ def trainNewModel(request):
         if "label" not in df.columns:
             return Response({"error": "CSV must contain 'label' column"}, status=status.HTTP_400_BAD_REQUEST)
 
+        train_df, test_df = train_test_split(df, test_size=0.2, random_state=42)
         timestamp = get_timestamp()
         num_classes = df['label'].nunique()
         epochs = int(request.data.get("epochs", 10))
 
         model_name = f"{timestamp}_model_{num_classes}classes_{epochs}_epochs"
-        model_bytes, encoder_bytes = train_model_from_dataframe(df, epochs=epochs)
+        model_bytes, encoder_bytes, model = train_model_from_dataframe(train_df, epochs=epochs)
+
+        x_test = test_df.drop("label", axis=1).values
+        x_test = x_test.reshape(-1, 30, 630)
+        x_test_tensor = torch.tensor(x_test, dtype=torch.float32)
+        y_test = test_df["label"].values
+        model.eval()
+
+        with torch.no_grad():
+            outputs = model(x_test_tensor)
+            y_pred_indices = torch.argmax(outputs, dim=1).cpu().numpy()
+
+        label_encoder = pickle.loads(encoder_bytes)['label_encoder']
+        y_pred = label_encoder.inverse_transform(y_pred_indices)
+
+        precision = precision_score(y_true=y_test, y_pred=y_pred, average="weighted", zero_division=0)
+        recall = recall_score(y_true=y_test, y_pred=y_pred, average="weighted", zero_division=0)
+        f1 = f1_score(y_true=y_test, y_pred=y_pred, average="weighted", zero_division=0)
+
+        print("precision: ", precision)
+        print("recall: ", recall)
+        print("f1: ", f1)
 
         new_model = TrainedModel(
             name=model_name,
@@ -87,7 +112,10 @@ def trainNewModel(request):
         return Response({
             "message": f"Model trained and saved as: {model_name}",
             "total_samples": len(df),
-            "epochs": epochs
+            "epochs": epochs,
+            "precision": precision,
+            "recall": recall,
+            "f1_score": f1
         }, status=status.HTTP_201_CREATED)
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

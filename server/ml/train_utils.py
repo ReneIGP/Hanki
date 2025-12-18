@@ -106,4 +106,4 @@ def train_model_from_dataframe(df, epochs=12, batch_size=32, test_size=0.2):
     }
     encoder_bytes = pickle.dumps(encoder_package)
 
-    return model_bytes, encoder_bytes
+    return model_bytes, encoder_bytes, model
