@@ -252,7 +252,12 @@ def selectModelById(request, model_id):
 @permission_classes([IsAuthenticated])
 def deleteModelById(request, model_id):
     try:
-        TrainedModel.objects.filter(id=model_id).delete()
+        model_to_delete = TrainedModel.objects.get(id=model_id)
+        previous_model = model_to_delete.previous_model
+        TrainedModel.objects.filter(previous_model=model_to_delete).update(previous_model=previous_model)
+        model_to_delete.delete()
+    except TrainedModel.DoesNotExist:
+        return Response({"error": "Model not found."}, status=status.HTTP_404_NOT_FOUND)
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
