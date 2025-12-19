@@ -114,9 +114,9 @@ export function AdminDashboard() {
     return <div className="p-8 text-red-600">Access Denied</div>;
   }
 
-  const activeModelName = useMemo(() => {
+  const activeModel = useMemo(() => {
     const found = models.find((m) => m.id === activeModelId);
-    return found?.name ?? "—";
+    return found ?? { id: null, name: "No Active Model", precision: 0, accuracy: 0, f1_score: 0, is_active: false, confusion_matrix: [], recall: 0 };
   }, [models, activeModelId]);
 
   const handleTrainModel = async (file: File) => {
@@ -135,7 +135,7 @@ export function AdminDashboard() {
           <h3 className="text-lg font-semibold mb-2">Confirm Model Switch</h3>
           <p className="text-sm text-gray-700 mb-4">
             Are you sure you want to switch from{" "}
-            <strong>{activeModelName}</strong> to{" "}
+            <strong>{activeModel.name}</strong> to{" "}
             <strong>
               {models.find((m) => m.id === selectedModelId)?.name ?? "—"}
             </strong>
@@ -196,11 +196,14 @@ export function AdminDashboard() {
           <TabsContent value="overview">
             <div>
               <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded">
-                <strong>Current Active Model:</strong> {activeModelName}
+                <strong>Current Active Model:</strong> {activeModel.name}
               </div>
               <ModelPerformanceMetrics
-                activeSessions={12}
                 modelsDeployed={models.length}
+                accuracy={activeModel.accuracy}
+                f1Score={activeModel.f1_score}
+                precision={activeModel.precision}
+                recall={activeModel.recall}
               />
             </div>
           </TabsContent>
@@ -210,7 +213,7 @@ export function AdminDashboard() {
                 Model Control Dashboard
               </h2>
               <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded">
-                <strong>Current Active Model:</strong> {activeModelName}
+                <strong>Current Active Model:</strong> {activeModel.name}
               </div>
 
               {loading && <div className="p-4">Loading models...</div>}
