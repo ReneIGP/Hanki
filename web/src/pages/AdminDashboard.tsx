@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollArea } from "@/components/ui/scroll-area"
+import { ScrollArea } from "@/components/ui/scroll-area";
 import FileUploader from "../components/admin/FileUploader";
 import ModelPerformanceMetrics from "../components/admin/ModelPerformanceMetrics";
 import Retraining from "../components/admin/ReTrainingPanel";
@@ -13,6 +13,8 @@ import {
   trainModel,
   deleteModel,
 } from "../services/models";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 type tabs =
   | "overview"
@@ -35,39 +37,35 @@ export function AdminDashboard() {
   const [selectedModelId, setSelectedModelId] = useState<number | null>(null);
 
   useEffect(() => {
-    const fetchModels = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await getModels();
-        setModels(data);
-        if (data.length > 0 && activeModelId == null) {
-          let activeModel = data.find((model) => model.is_active === true);
-          if (activeModel === undefined) {
-            setActiveModelId(null);
-          } else {
-            setActiveModelId(activeModel.id);
-          }
-        }
-      } catch (e: any) {
-        setError(e?.message || "Failed to load models");
-      } finally {
-        setLoading(false);
-      }
-    };
+    setLoading(true);
+    setError(null);
 
-    if (activeTab === "model-control") {
-      fetchModels();
+    getModels()
+    .then((data) => {
+    console.log("Fetched models:", data);
+
+    setModels(data);
+    if (data.length > 0 && activeModelId == null) {
+        let activeModel = data.find((model) => model.is_active === true);
+        if (activeModel === undefined) {
+        setActiveModelId(null);
+        } else {
+        setActiveModelId(activeModel.id);
+        }
     }
-  }, [activeTab]);
+    })
+    .catch((e) => {
+        console.log(e);
+        setError(e?.message || "Failed to load models");
+    })
+    .finally(() => setLoading(false));
+  }, [activeModelId]);
 
   const tableRows = useMemo(() => {
     return models.map((m) => ({
       id: m.id,
       name: m.name,
-      version: "—",
-      status: "Unknown",
-      accuracy: "—",
+      
     }));
   }, [models]);
 
@@ -83,7 +81,6 @@ export function AdminDashboard() {
     try {
       await activateModel(selectedModelId);
       setActiveModelId(selectedModelId);
-      alert("Active model updated successfully.");
       setShowConfirmation(false);
       setSelectedModelId(null);
     } catch (e: any) {
@@ -108,7 +105,6 @@ export function AdminDashboard() {
       if (activeModelId === modelId) {
         setActiveModelId(null);
       }
-      alert("Model deleted successfully.");
     } catch (err: any) {
       alert(err?.message || "Failed to delete model");
     }
@@ -126,9 +122,6 @@ export function AdminDashboard() {
   const handleTrainModel = async (file: File) => {
     try {
       await trainModel(file);
-      alert(
-        "Training started. Redirecting to Model Control to view updates..."
-      );
       setActiveTab("model-control");
     } catch (e: any) {
       alert(e?.message || "Failed to start training");
@@ -137,36 +130,28 @@ export function AdminDashboard() {
 
   return (
     <div className="flex w-full bg-white text-black overflow-hidden">
-      {/* {showConfirmation && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg shadow-lg max-w-md w-full">
-            <h3 className="text-lg font-semibold mb-2">Confirm Model Switch</h3>
-            <p className="text-sm text-gray-700 mb-4">
-              Are you sure you want to switch from{" "}
-              <strong>{activeModelName}</strong> to{" "}
-              <strong>
-                {models.find((m) => m.id === selectedModelId)?.name ?? "—"}
-              </strong>
-              ?
-            </p>
-            <div className="flex gap-4 justify-end">
-              <button
-                onClick={cancelModelSwitch}
-                className="px-3 py-1 border rounded bg-gray-100 hover:bg-gray-200"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmModelSwitch}
-                className="px-3 py-1 border rounded bg-green-600 text-white hover:bg-green-700"
-              >
-                Confirm
-              </button>
-            </div>
+      <Dialog open={showConfirmation} onOpenChange={setShowConfirmation}>
+        <DialogContent>
+          <h3 className="text-lg font-semibold mb-2">Confirm Model Switch</h3>
+          <p className="text-sm text-gray-700 mb-4">
+            Are you sure you want to switch from{" "}
+            <strong>{activeModelName}</strong> to{" "}
+            <strong>
+              {models.find((m) => m.id === selectedModelId)?.name ?? "—"}
+            </strong>
+            ?
+          </p>
+          <div className="flex gap-2 justify-end">
+            <Button onClick={cancelModelSwitch} variant={"destructive"}>Cancel</Button>
+            <Button onClick={confirmModelSwitch} variant={"default"}>Confirm</Button>
           </div>
-        </div>
-      )} */}
-      <Tabs onValueChange={(v) => console.log(v)}  defaultValue="overview" className="flex flex-row h-full w-full">
+        </DialogContent>
+      </Dialog>
+      <Tabs
+        onValueChange={(v) => setActiveTab(v as tabs)}
+        defaultValue="overview"
+        className="flex flex-row h-full w-full"
+      >
         <div className="w-80 border-r">
           <TabsList className="flex flex-col h-auto w-80 justify-start bg-transparent rounded-none p-4">
             <TabsTrigger
@@ -238,14 +223,14 @@ export function AdminDashboard() {
                     <thead>
                       <tr className="bg-gray-100 text-left">
                         <th className="p-2">Name</th>
-                        <th className="p-2">Version</th>
-                        <th className="p-2">Status</th>
+                        <th className="p-2">Precision</th>
                         <th className="p-2">Accuracy</th>
+                        <th className="p-2">F1 Score</th>
                         <th className="p-2">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {tableRows.map((r, i) => (
+                      {models.map((r, i) => (
                         <tr
                           key={i}
                           onClick={() => handleModelClick(r.id)}
@@ -261,9 +246,9 @@ export function AdminDashboard() {
                               </span>
                             )}
                           </td>
-                          <td className="p-2">{r.version}</td>
-                          <td className="p-2">{r.status}</td>
+                          <td className="p-2">{r.precision}</td>
                           <td className="p-2">{r.accuracy}</td>
+                          <td className="p-2">{r.f1_score}</td>
                           <td className="p-2">
                             <button
                               onClick={(e) => handleDeleteModel(e, r.id)}
@@ -302,7 +287,6 @@ export function AdminDashboard() {
             <ScrollArea className="h-full">
               <DataCollection />
             </ScrollArea>
-            
           </TabsContent>
           <TabsContent value="data-control">
             <FileUploader onUpload={handleTrainModel} />
