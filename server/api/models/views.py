@@ -100,14 +100,7 @@ def trainNewModel(request):
         accuracy = accuracy_score(y_true=y_test, y_pred=y_pred)
         conf_matrix = (confusion_matrix(y_true=y_test, y_pred=y_pred)).tolist()
         class_report = classification_report(y_true=y_test, y_pred=y_pred, output_dict=True)
-
-        # TODO: to be deleted at the end
-        # print("precision: ", precision)
-        # print("recall: ", recall)
-        # print("f1: ", f1)
-        # print("accuracy: ", accuracy)
-        # print("confusion matrix: ", conf_matrix)
-        # print("classfication report: ", class_report)
+        models_cnt = TrainedModel.objects.count()
 
         new_model = TrainedModel(
             name=model_name,
@@ -118,7 +111,8 @@ def trainNewModel(request):
             f1_score=f1,
             accuracy=accuracy,
             confusion_matrix=conf_matrix,
-            classification_report=class_report
+            classification_report=class_report,
+            is_active=(models_cnt == 0)
         )
         new_model.csv_file.save(f"{timestamp}_initial_data.csv", ContentFile(file_content))
         new_model.save()
