@@ -14,10 +14,17 @@ import {
   deleteModel,
 } from "../services/models";
 
+type tabs =
+  | "overview"
+  | "model-control"
+  | "training"
+  | "retraining"
+  | "data-control"
+  | "data-collection";
+
 export function AdminDashboard() {
   const isAdmin = true;
-
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState<tabs>("overview");
 
   const [models, setModels] = useState<TrainedModel[]>([]);
   const [activeModelId, setActiveModelId] = useState<number | null>(null);
@@ -49,7 +56,7 @@ export function AdminDashboard() {
       }
     };
 
-    if (activeTab === "model Control") {
+    if (activeTab === "model-control") {
       fetchModels();
     }
   }, [activeTab]);
@@ -122,7 +129,7 @@ export function AdminDashboard() {
       alert(
         "Training started. Redirecting to Model Control to view updates..."
       );
-      setActiveTab("model Control");
+      setActiveTab("model-control");
     } catch (e: any) {
       alert(e?.message || "Failed to start training");
     }
@@ -159,7 +166,7 @@ export function AdminDashboard() {
           </div>
         </div>
       )} */}
-      <Tabs defaultValue="overview" className="flex flex-row h-full w-full">
+      <Tabs onValueChange={(v) => console.log(v)}  defaultValue="overview" className="flex flex-row h-full w-full">
         <div className="w-80 border-r">
           <TabsList className="flex flex-col h-auto w-80 justify-start bg-transparent rounded-none p-4">
             <TabsTrigger
