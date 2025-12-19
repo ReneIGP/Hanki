@@ -6,8 +6,7 @@ import DataCollection from "@/components/admin/DataCollect";
 import TrainingPanel from '../components/admin/TrainingPanel';
 import { getModels, type TrainedModel, activateModel, trainModel, deleteModel } from "../services/models";
 
-
-export default function AdminDashboard() {
+export function AdminDashboard() {
     const isAdmin = true;
 
     const [activeTab, setActiveTab] = useState("overview");
@@ -19,11 +18,6 @@ export default function AdminDashboard() {
 
     const [showConfirmation, setShowConfirmation] = useState(false);
     const [selectedModelId, setSelectedModelId] = useState<number | null>(null);
-
-    const overviewCards = [
-        { label: "Active Sessions", value: 12 },
-        { label: "Models Deployed", value: models.length },
-    ];
 
     useEffect(() => {
         const fetchModels = async () => {

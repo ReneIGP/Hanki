@@ -8,7 +8,7 @@ import { Education } from "./pages/Education";
 import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
 import { NotFound } from "./pages/NotFound";
-import AdminDashboard from "./pages/AdminDashboard";
+import { AdminDashboard } from "./pages/AdminDashboard";
 import { UserStats } from "./pages/UserStats";
 
 function App() {
