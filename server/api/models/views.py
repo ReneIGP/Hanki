@@ -83,7 +83,7 @@ def trainNewModel(request):
         model_bytes, encoder_bytes, model = train_model_from_dataframe(train_df, epochs=epochs)
 
         x_test = test_df.drop("label", axis=1).values
-        x_test = x_test.reshape(-1, 30, 630)
+        x_test = x_test.reshape(-1, 30, 63)
         x_test_tensor = torch.tensor(x_test, dtype=torch.float32)
         y_test = test_df["label"].values
         model.eval()
@@ -181,7 +181,7 @@ def retrainModelById(request, model_id):
         model_bytes, encoder_bytes, model = train_model_from_dataframe(train_df, epochs=epochs)
 
         x_test = test_df.drop("label", axis=1).values
-        x_test = x_test.reshape(-1, 30, 630)
+        x_test = x_test.reshape(-1, 30, 63)
         x_test_tensor = torch.tensor(x_test, dtype=torch.float32)
         y_test = test_df["label"].values
         model.eval()
