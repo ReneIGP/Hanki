@@ -4,6 +4,11 @@ export interface TrainedModel {
     id: number;
     name: string;
     is_active: boolean;
+    f1_score: number;
+    accuracy: number;
+    confusion_matrix: number[][];
+    recall: number;
+    precision: number;
 }
 
 interface GetModelsResponse {

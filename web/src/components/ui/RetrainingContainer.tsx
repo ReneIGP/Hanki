@@ -133,7 +133,7 @@ export function RetrainingContainer({
               // Success view
               <div className="text-center space-y-4">
                 <div className="text-green-500 text-4xl">✓</div>
-                <h3 className="text-xl font-semibold text-gray-800">{showTrainingForm ? 'Training Started' : 'Retraining Complete!'}</h3>
+                <h3 className="text-xl font-semibold text-gray-800">Retraining Complete!</h3>
                 <div className="grid grid-cols-2 gap-4 max-w-xs mx-auto">
                   <div className="bg-white p-3 rounded-lg border">
                     <div className="text-sm text-gray-600">Total Samples</div>

@@ -22,7 +22,7 @@ export function Navigation() {
     return (
         <>
             {isAuthenticated && (
-                <div className="w-full flex items-center justify-center p-8 font-semibold">
+                <div className="w-full flex items-center justify-center p-8 pt-4 font-semibold">
                     <Menubar className="h-fit text-large">
                         <MenubarMenu>
                             {menuItems.map((item) => {

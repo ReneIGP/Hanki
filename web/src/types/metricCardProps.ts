@@ -1,11 +1,7 @@
-export type MetricCardProps = {
-  label: string;
-  value: string | number;
-  trend?: 'up' | 'down' | 'neutral' | null; 
-  trendValue?: string;
-}
-
 export type MainProps = {
-  activeSessions: number;
   modelsDeployed: number;
+  accuracy: number;
+  precision: number;
+  recall: number;
+  f1Score: number;
 }
