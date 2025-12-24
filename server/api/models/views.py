@@ -264,3 +264,13 @@ def getActiveModel(request):
     active_id = active.id if active else None
     return Response({"active_model_id": active_id}, status=status.HTTP_200_OK)
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def getCurrentActiveLabels(request):
+    try:
+        model, encoder = load_latest_model_and_encoder()
+        label_enconder = encoder['label_encoder']
+        labels = label_enconder.classes_.tolist()
+        return Response({"labels": labels}, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
