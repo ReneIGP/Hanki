@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
-from .models import TrainedModel, UserPrediction
+from .models import TrainedModel, Label, UserLabel
 from api.models.util import load_latest_model_and_encoder, prep_data_for_model
 import pandas as pd
 import io
@@ -24,6 +24,9 @@ def get_timestamp():
 def predictGesture(request):
     landmarks = request.data.get("data")
 
+    # goal here is an optional body parameter, if it is not passed then the prediction stats are not saved
+    goal = request.data.get("goal")
+
     if landmarks is None:
         return Response({"error": "No input data provided."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -42,6 +45,23 @@ def predictGesture(request):
             predicted_letter = label_encoder.inverse_transform([class_id])[0]
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    if goal is not None:
+        try:
+            is_correct = (str(goal).strip().lower() == str(predicted_letter).strip().lower())
+
+            label_obj, _ = Label.objects.get_or_create(name=goal)
+            user_label, created = UserLabel.objects.get_or_create(
+                user=request.user,
+                label=label_obj,
+                defaults={"correct": 0, "total": 0}
+            )
+            user_label.total += 1
+            if is_correct:
+                user_label.correct += 1
+            user_label.save()
+        except Exception as e:
+            return Response({"error": f"Prediction save failed: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     return Response({"prediction": predicted_letter}, status=status.HTTP_200_OK)
 
@@ -266,6 +286,7 @@ def getActiveModel(request):
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
+# TODO: we should be cacheing this
 def getCurrentActiveLabels(request):
     try:
         model, encoder = load_latest_model_and_encoder()
