@@ -9,6 +9,7 @@ from api.models.views import (
     selectModelById,
     deleteModelById,
     getActiveModel,
+    getCurrentActiveLabels
 )
 from api.user.views import signup, getStats
 
@@ -27,4 +28,5 @@ urlpatterns = router.urls + [
     path('models/<int:model_id>/select/', selectModelById, name='select-model'),
     path('models/<int:model_id>/', deleteModelById, name='delete-model'),
     path('models/status/', getActiveModel, name='active-model'),
+    path('models/labels/', getCurrentActiveLabels, name="active-labels"),
 ]

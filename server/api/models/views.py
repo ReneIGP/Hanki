@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
-from .models import TrainedModel, UserPrediction
+from .models import TrainedModel, Label, UserLabel, UserPrediction
 from api.models.util import load_latest_model_and_encoder, prep_data_for_model
 import pandas as pd
 import io
@@ -24,6 +24,9 @@ def get_timestamp():
 def predictGesture(request):
     landmarks = request.data.get("data")
     target_letter = request.data.get("target")
+
+    # goal here is an optional body parameter, if it is not passed then the prediction stats are not saved
+    goal = request.data.get("goal")
 
     if landmarks is None:
         return Response({"error": "No input data provided."}, status=status.HTTP_400_BAD_REQUEST)
@@ -275,3 +278,14 @@ def getActiveModel(request):
     active_id = active.id if active else None
     return Response({"active_model_id": active_id}, status=status.HTTP_200_OK)
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+# TODO: we should be cacheing this
+def getCurrentActiveLabels(request):
+    try:
+        model, encoder = load_latest_model_and_encoder()
+        label_enconder = encoder['label_encoder']
+        labels = label_enconder.classes_.tolist()
+        return Response({"labels": labels}, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
