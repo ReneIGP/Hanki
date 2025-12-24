@@ -19,6 +19,7 @@ router.register(r'test', TestView, basename='test')
 #add function based views
 urlpatterns = router.urls + [
     path('signup/', signup, name='signup'),
+    path('users/stats/', getStats, name='user-stats'),
     path('models/predict/', predictGesture, name='prediction'),
     path('models/train/', trainNewModel, name='train'),
     path('models/', getAllModels, name='get-all-models'),

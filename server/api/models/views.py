@@ -23,6 +23,7 @@ def get_timestamp():
 @permission_classes([IsAuthenticated])
 def predictGesture(request):
     landmarks = request.data.get("data")
+    target_letter = request.data.get("target")
 
     if landmarks is None:
         return Response({"error": "No input data provided."}, status=status.HTTP_400_BAD_REQUEST)
@@ -40,10 +41,20 @@ def predictGesture(request):
             class_id = int(torch.argmax(probs))
             label_encoder = encoder['label_encoder']
             predicted_letter = label_encoder.inverse_transform([class_id])[0]
+            confidence_score = float(probs[class_id])
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    return Response({"prediction": predicted_letter}, status=status.HTTP_200_OK)
+    if target_letter is not None:
+        UserPrediction.objects.create(
+            model = TrainedModel.objects.filter(is_active=True).first(),
+            predicted_letter = predicted_letter,
+            target_letter = target_letter,
+            confidence_score = confidence_score,
+            user = request.user,
+        )
+
+    return Response({"prediction": predicted_letter, "confidence_score": confidence_score}, status=status.HTTP_200_OK)
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
