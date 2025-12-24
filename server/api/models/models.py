@@ -35,3 +35,12 @@ class UserPrediction(models.Model):
         on_delete=models.CASCADE,
         related_name='predictions'
     )
+
+class Label(models.Model):
+    name = models.CharField(max_length=256, unique=True)
+
+class UserLabel(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="user_labels")
+    label = models.ForeignKey(Label, on_delete=models.CASCADE, related_name='user_labels')
+    correct = models.PositiveIntegerField(default=0)
+    total = models.PositiveBigIntegerField(default=0)
