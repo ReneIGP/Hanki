@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import FileUploader from "../components/admin/FileUploader";
@@ -36,36 +36,54 @@ export function AdminDashboard() {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [selectedModelId, setSelectedModelId] = useState<number | null>(null);
 
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const triggerSmartRefetch = useCallback(() => {
+    console.log("Trigger smart refetch sequence...");
+    
+    setRefreshKey((prev) => prev + 1);
+    
+    setTimeout(() => {
+        console.log("Retry 1...");
+        setRefreshKey((prev) => prev + 1);
+    }, 1000);
+
+    setTimeout(() => {
+        console.log("Retry 2...");
+        setRefreshKey((prev) => prev + 1);
+    }, 3000);
+  }, []);
+
   useEffect(() => {
     setLoading(true);
     setError(null);
 
     getModels()
-    .then((data) => {
-    console.log("Fetched models:", data);
+      .then((data) => {
+        console.log("Fetched models:", data);
 
-    setModels(data);
-    if (data.length > 0 && activeModelId == null) {
-        let activeModel = data.find((model) => model.is_active === true);
-        if (activeModel === undefined) {
-        setActiveModelId(null);
-        } else {
-        setActiveModelId(activeModel.id);
+        setModels(data);
+        if (data.length > 0 && activeModelId == null) {
+          let activeModel = data.find((model) => model.is_active === true);
+          if (activeModel === undefined) {
+            setActiveModelId(null);
+          } else {
+            setActiveModelId(activeModel.id);
+          }
         }
-    }
-    })
-    .catch((e) => {
+      })
+      .catch((e) => {
         console.log(e);
         setError(e?.message || "Failed to load models");
-    })
-    .finally(() => setLoading(false));
-  }, [activeModelId]);
+      })
+      .finally(() => setLoading(false));
+  }, [activeModelId, refreshKey]); 
 
   const tableRows = useMemo(() => {
     return models.map((m) => ({
       id: m.id,
       name: m.name,
-      
+
     }));
   }, [models]);
 
@@ -123,6 +141,7 @@ export function AdminDashboard() {
     try {
       await trainModel(file);
       setActiveTab("model-control");
+      triggerSmartRefetch();
     } catch (e: any) {
       alert(e?.message || "Failed to start training");
     }
@@ -150,6 +169,7 @@ export function AdminDashboard() {
       <Tabs
         onValueChange={(v) => setActiveTab(v as tabs)}
         defaultValue="overview"
+        value={activeTab} 
         className="flex flex-row h-full w-full"
       >
         <div className="w-80 border-r">
@@ -281,10 +301,10 @@ export function AdminDashboard() {
             </div>
           </TabsContent>
           <TabsContent value="retraining">
-            <Retraining />
+            <Retraining onModelUpdate={triggerSmartRefetch} />
           </TabsContent>
           <TabsContent value="training">
-            <TrainingPanel />
+            <TrainingPanel onModelUpdate={triggerSmartRefetch} />
           </TabsContent>
           <TabsContent value="data-collection">
             <ScrollArea className="h-full">
