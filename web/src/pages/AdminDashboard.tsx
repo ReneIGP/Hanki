@@ -1,3 +1,4 @@
+// AdminDashboard.tsx
 import { useEffect, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -9,11 +10,11 @@ import {
   getModels,
   type TrainedModel,
   activateModel,
-  trainModel,
   deleteModel,
 } from "../services/models";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Menu } from "lucide-react";
 
 type tabs =
   | "overview"
@@ -25,9 +26,11 @@ type tabs =
 export function AdminDashboard() {
   const isAdmin = true;
   const [activeTab, setActiveTab] = useState<tabs>("overview");
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const [models, setModels] = useState<TrainedModel[]>([]);
   const [activeModelId, setActiveModelId] = useState<number | null>(null);
+  const [previousModelId, setPreviousModelId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,31 +42,30 @@ export function AdminDashboard() {
     setError(null);
 
     getModels()
-    .then((data) => {
-    console.log("Fetched models:", data);
+      .then((data) => {
+        console.log("Fetched models:", data);
 
-    setModels(data);
-    if (data.length > 0 && activeModelId == null) {
-        let activeModel = data.find((model) => model.is_active === true);
-        if (activeModel === undefined) {
-        setActiveModelId(null);
-        } else {
-        setActiveModelId(activeModel.id);
+        setModels(data);
+        if (data.length > 0 && activeModelId == null) {
+          let activeModel = data.find((model) => model.is_active === true);
+          if (activeModel === undefined) {
+            setActiveModelId(null);
+          } else {
+            setActiveModelId(activeModel.id);
+          }
         }
-    }
-    })
-    .catch((e) => {
+      })
+      .catch((e) => {
         console.log(e);
         setError(e?.message || "Failed to load models");
-    })
-    .finally(() => setLoading(false));
+      })
+      .finally(() => setLoading(false));
   }, [activeModelId]);
 
   const tableRows = useMemo(() => {
     return models.map((m) => ({
       id: m.id,
       name: m.name,
-      
     }));
   }, [models]);
 
@@ -77,6 +79,7 @@ export function AdminDashboard() {
   const confirmModelSwitch = async () => {
     if (selectedModelId == null) return;
     try {
+      setPreviousModelId(activeModelId);
       await activateModel(selectedModelId);
       setActiveModelId(selectedModelId);
       setShowConfirmation(false);
@@ -114,19 +117,18 @@ export function AdminDashboard() {
 
   const activeModel = useMemo(() => {
     const found = models.find((m) => m.id === activeModelId);
-    return found ?? { id: null, name: "No Active Model", precision: 0, accuracy: 0, f1_score: 0, is_active: false, confusion_matrix: [], recall: 0 };
+    return found ?? {
+      id: null,
+      name: "No Active Model",
+      precision: 0,
+      accuracy: 0,
+      f1_score: 0,
+      is_active: false,
+      confusion_matrix: [],
+      recall: 0,
+    };
   }, [models, activeModelId]);
 
-  // useless code, we already have a training panel, why tf do we need this?
- /* const handleTrainModel = async (file: File) => {
-    try {
-      await trainModel(file);
-      setActiveTab("model-control");
-    } catch (e: any) {
-      alert(e?.message || "Failed to start training");
-    }
-  };
-*/
   return (
     <div className="flex w-full bg-white text-black overflow-hidden">
       <Dialog open={showConfirmation} onOpenChange={setShowConfirmation}>
@@ -141,51 +143,87 @@ export function AdminDashboard() {
             ?
           </p>
           <div className="flex gap-2 justify-end">
-            <Button onClick={cancelModelSwitch} variant={"destructive"}>Cancel</Button>
-            <Button onClick={confirmModelSwitch} variant={"default"}>Confirm</Button>
+            <Button onClick={cancelModelSwitch} variant="destructive">
+              Cancel
+            </Button>
+            <Button onClick={confirmModelSwitch} variant="default">
+              Confirm
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
-      <Tabs
-        onValueChange={(v) => setActiveTab(v as tabs)}
-        defaultValue="overview"
-        className="flex flex-row h-full w-full"
+
+      {/* Hamburger Menu Button for Mobile */}
+      <Button
+        onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+        className="fixed top-4 left-4 z-50 lg:hidden"
+        variant="outline"
+        size="icon"
+        aria-label="Toggle menu"
       >
-        <div className="w-80 border-r">
-          <TabsList className="flex flex-col h-auto w-80 justify-start bg-transparent rounded-none p-4">
-            <TabsTrigger
-              className="w-full text-lg font-semibold data-[state=active]:bg-accent"
-              value="overview"
-            >
-              Overview
-            </TabsTrigger>
-            <TabsTrigger
-              className="w-full text-lg font-semibold data-[state=active]:bg-accent"
-              value="model-control"
-            >
-              Model Control
-            </TabsTrigger>
-            <TabsTrigger
-              className="w-full text-lg font-semibold data-[state=active]:bg-accent"
-              value="training"
-            >
-              Training
-            </TabsTrigger>
-            <TabsTrigger
-              className="w-full text-lg font-semibold data-[state=active]:bg-accent"
-              value="retraining"
-            >
-              Retraining
-            </TabsTrigger>
-            <TabsTrigger
-              className="w-full text-lg font-semibold data-[state=active]:bg-accent"
-              value="data-collection"
-            >
-              Data Collection
-            </TabsTrigger>
-          </TabsList>
+        <Menu className="w-6 h-6" />
+      </Button>
+
+      <Tabs
+        onValueChange={(v) => {
+          setActiveTab(v as tabs);
+          setIsSidebarOpen(false);
+        }}
+        defaultValue="overview"
+        className="flex flex-col lg:flex-row h-full w-full"
+      >
+        {/* Sidebar with responsive overlay */}
+        <div
+          className={`fixed lg:static inset-0 z-40 lg:z-auto transform transition-transform duration-300 ease-in-out lg:transform-none ${
+            isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          }`}
+        >
+          {/* Overlay for mobile */}
+          {isSidebarOpen && (
+            <div
+              className="fixed inset-0 bg-black/50 lg:hidden"
+              onClick={() => setIsSidebarOpen(false)}
+            />
+          )}
+
+          {/* Sidebar content */}
+          <div className="relative w-80 h-full border-r bg-white lg:bg-transparent">
+            <TabsList className="flex flex-col h-auto w-80 justify-start bg-transparent rounded-none p-4">
+              <TabsTrigger
+                className="w-full text-lg font-semibold data-[state=active]:bg-accent"
+                value="overview"
+              >
+                Overview
+              </TabsTrigger>
+              <TabsTrigger
+                className="w-full text-lg font-semibold data-[state=active]:bg-accent"
+                value="model-control"
+              >
+                Model Control
+              </TabsTrigger>
+              <TabsTrigger
+                className="w-full text-lg font-semibold data-[state=active]:bg-accent"
+                value="training"
+              >
+                Training
+              </TabsTrigger>
+              <TabsTrigger
+                className="w-full text-lg font-semibold data-[state=active]:bg-accent"
+                value="retraining"
+              >
+                Retraining
+              </TabsTrigger>
+              <TabsTrigger
+                className="w-full text-lg font-semibold data-[state=active]:bg-accent"
+                value="data-collection"
+              >
+                Data Collection
+              </TabsTrigger>
+            </TabsList>
+          </div>
         </div>
-        <div className="flex-1 h-full p-8">
+
+        <div className="flex-1 h-full p-4 lg:p-8 overflow-auto">
           <TabsContent value="overview">
             <div>
               <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded">
@@ -207,6 +245,11 @@ export function AdminDashboard() {
               </h2>
               <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded">
                 <strong>Current Active Model:</strong> {activeModel.name}
+                {previousModelId && (
+                  <div className="text-sm text-gray-600 mt-1">
+                    <strong>Previous Model ID:</strong> {previousModelId}
+                  </div>
+                )}
               </div>
 
               {loading && <div className="p-4">Loading models...</div>}
@@ -215,57 +258,63 @@ export function AdminDashboard() {
 
               {!loading && !error && (
                 <>
-                  <table className="w-full mt-4">
-                    <thead>
-                      <tr className="bg-gray-100 text-left">
-                        <th className="p-2">Name</th>
-                        <th className="p-2">Precision</th>
-                        <th className="p-2">Accuracy</th>
-                        <th className="p-2">F1 Score</th>
-                        <th className="p-2">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {models.map((r, i) => (
-                        <tr
-                          key={i}
-                          onClick={() => handleModelClick(r.id)}
-                          className={`border-b cursor-pointer transition-colors hover:bg-gray-50 ${
-                            activeModelId === r.id ? "bg-green-100" : ""
-                          }`}
-                        >
-                          <td className="p-2">
-                            {r.name}
-                            {activeModelId === r.id && (
-                              <span className="ml-2 text-green-600 font-bold">
-                                ✓ Active
-                              </span>
-                            )}
-                          </td>
-                          <td className="p-2">{r.precision}</td>
-                          <td className="p-2">{r.accuracy}</td>
-                          <td className="p-2">{r.f1_score}</td>
-                          <td className="p-2">
-                            <button
-                              onClick={(e) => handleDeleteModel(e, r.id)}
-                              className="text-red-600 bg-transparent border-none cursor-pointer"
-                              title="Delete model"
-                            >
-                              Delete
-                            </button>
-                          </td>
+                  <div className="overflow-x-auto">
+                    <table className="w-full mt-4 min-w-[640px]">
+                      <thead>
+                        <tr className="bg-gray-100 text-left">
+                          <th className="p-2">Model ID</th>
+                          <th className="p-2">Name</th>
+                          <th className="p-2">Precision</th>
+                          <th className="p-2">Accuracy</th>
+                          <th className="p-2">F1 Score</th>
+                          <th className="p-2">Actions</th>
                         </tr>
-                      ))}
+                      </thead>
+                      <tbody>
+                        {models.map((r, i) => (
+                          <tr
+                            key={i}
+                            onClick={() => handleModelClick(r.id)}
+                            className={`border-b cursor-pointer transition-colors hover:bg-gray-50 ${
+                              activeModelId === r.id ? "bg-green-100" : ""
+                            }`}
+                          >
+                            <td className="p-2">{r.id}</td>
+                            <td className="p-2">
+                              {r.name}
+                              {activeModelId === r.id && (
+                                <span className="ml-2 text-green-600 font-bold">
+                                  ✓ Active
+                                </span>
+                              )}
+                            </td>
+                            <td className="p-2">{r.precision}</td>
+                            <td className="p-2">{r.accuracy}</td>
+                            <td className="p-2">{r.f1_score}</td>
+                            <td className="p-2">
+                              <Button
+                                onClick={(e) => handleDeleteModel(e, r.id)}
+                                variant="ghost"
+                                size="sm"
+                                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                title="Delete model"
+                              >
+                                Delete
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
 
-                      {tableRows.length === 0 && (
-                        <tr>
-                          <td colSpan={5} className="text-center p-4">
-                            No models found
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+                        {tableRows.length === 0 && (
+                          <tr>
+                            <td colSpan={6} className="text-center p-4">
+                              No models found
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                   <p className="mt-4 text-sm text-gray-600">
                     Click on a model row to switch the active model
                   </p>
