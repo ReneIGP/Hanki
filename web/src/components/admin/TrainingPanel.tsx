@@ -3,7 +3,10 @@ import { trainModel } from '../../services/models';
 import type { RetrainResult } from '../../types/retrainResult';
 import { RetrainingContainer } from '../ui/RetrainingContainer';
 
-export default function TrainingPanel() {
+interface TrainingPanelProps {
+  onModelUpdate?: () => void;
+}
+export default function TrainingPanel({ onModelUpdate }: TrainingPanelProps) {
 	const [file, setFile] = useState<File | null>(null);
 	const [epochs, setEpochs] = useState<number>(10);
 	const [loading, setLoading] = useState(false);
@@ -21,6 +24,10 @@ export default function TrainingPanel() {
 		try {
 			const resp = await trainModel(file, epochs);
 			setResult(resp as RetrainResult);
+
+			if (onModelUpdate) {
+				onModelUpdate();
+			}
 		} catch (err: any) {
 			setError(err?.response?.data?.error || err?.message || 'Training request failed');
 		} finally {
