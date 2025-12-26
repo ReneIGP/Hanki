@@ -1,4 +1,3 @@
-// AdminDashboard.tsx
 import { useEffect, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -30,7 +29,6 @@ export function AdminDashboard() {
 
   const [models, setModels] = useState<TrainedModel[]>([]);
   const [activeModelId, setActiveModelId] = useState<number | null>(null);
-  const [previousModelId, setPreviousModelId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,6 +64,7 @@ export function AdminDashboard() {
     return models.map((m) => ({
       id: m.id,
       name: m.name,
+      previous_model_id: m.previous_model_id,
     }));
   }, [models]);
 
@@ -79,7 +78,6 @@ export function AdminDashboard() {
   const confirmModelSwitch = async () => {
     if (selectedModelId == null) return;
     try {
-      setPreviousModelId(activeModelId);
       await activateModel(selectedModelId);
       setActiveModelId(selectedModelId);
       setShowConfirmation(false);
@@ -126,6 +124,7 @@ export function AdminDashboard() {
       is_active: false,
       confusion_matrix: [],
       recall: 0,
+      previous_model_id: null,
     };
   }, [models, activeModelId]);
 
@@ -245,11 +244,6 @@ export function AdminDashboard() {
               </h2>
               <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded">
                 <strong>Current Active Model:</strong> {activeModel.name}
-                {previousModelId && (
-                  <div className="text-sm text-gray-600 mt-1">
-                    <strong>Previous Model ID:</strong> {previousModelId}
-                  </div>
-                )}
               </div>
 
               {loading && <div className="p-4">Loading models...</div>}
@@ -259,10 +253,11 @@ export function AdminDashboard() {
               {!loading && !error && (
                 <>
                   <div className="overflow-x-auto">
-                    <table className="w-full mt-4 min-w-[640px]">
+                    <table className="w-full mt-4 min-w-[768px]">
                       <thead>
                         <tr className="bg-gray-100 text-left">
                           <th className="p-2">Model ID</th>
+                          <th className="p-2">Prev. Model ID</th>
                           <th className="p-2">Name</th>
                           <th className="p-2">Precision</th>
                           <th className="p-2">Accuracy</th>
@@ -280,6 +275,7 @@ export function AdminDashboard() {
                             }`}
                           >
                             <td className="p-2">{r.id}</td>
+                            <td className="p-2">{r.previous_model_id ?? "—"}</td>
                             <td className="p-2">
                               {r.name}
                               {activeModelId === r.id && (
@@ -307,7 +303,7 @@ export function AdminDashboard() {
 
                         {tableRows.length === 0 && (
                           <tr>
-                            <td colSpan={6} className="text-center p-4">
+                            <td colSpan={7} className="text-center p-4">
                               No models found
                             </td>
                           </tr>
