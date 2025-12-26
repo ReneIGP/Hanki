@@ -1,14 +1,17 @@
 import type { MainProps } from "../../types/metricCardProps";
 import { Card } from "../ui/card";
+import { ProgressBar } from "../ui/progressBar";
 
-/*--------------------------------------------------------------------------------------------------------------------------------*/
-//mock data
 export default function ModelPerformanceMetrics({
-  modelsDeployed,
+  modelsAvailable,
   accuracy,
   f1Score,
   precision,
   recall,
+  activeModelName = null,
+  activeModelId = null,
+  previousModelId = null,
+  confusionMatrix = [],
 }: MainProps) {
   const formatter = new Intl.NumberFormat("en-US", {
     style: "percent",
@@ -16,31 +19,181 @@ export default function ModelPerformanceMetrics({
     minimumFractionDigits: 0,
   });
 
-  return (
-    <div className="my-8">
-      <h3 className="text-2xl font-bold mb-4">Model Performance Metrics</h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 w-full gap-4">
-        <Card className="w-60 gap-0 p-2 m-0">
-          <div className="text-lg font-bold">Models Deployed</div>
-          <div>{modelsDeployed}</div>
-        </Card>
-        <Card className="w-60 gap-0 p-2 m-0">
-          <div className="text-lg font-bold">Accuracy</div>
-          <div>{formatter.format(accuracy)}</div>
-        </Card>
-        <Card className="w-60 gap-0 p-2 m-0">
-          <div className="text-lg font-bold">F1 Score</div>
-          <div>{formatter.format(f1Score)}</div>
-        </Card>
-        <Card className="w-60 gap-0 p-2 m-0">
-          <div className="text-lg font-bold">Precision</div>
-          <div>{formatter.format(precision)}</div>
-        </Card>
-        <Card className="w-60 gap-0 p-2 m-0">
-          <div className="text-lg font-bold">Recall</div>
-          <div>{formatter.format(recall)}</div>
-        </Card>
+  const percent = (v: number) => {
+    if (!isFinite(v) || v == null) return 0;
+    return Math.max(0, Math.min(100, Math.round(v * 100)));
+  };
+
+  const renderConfusionMatrix = () => {
+    if (!confusionMatrix || confusionMatrix.length === 0) {
+      return <div className="text-xs text-gray-500">No confusion matrix available</div>;
+    }
+
+    const size = confusionMatrix.length;
+
+    if (size > 6) {
+      const total = confusionMatrix.flat().reduce((a, b) => a + b, 0);
+      const correct = confusionMatrix.reduce(
+        (acc, row, i) => acc + (row[i] ?? 0),
+        0
+      );
+      const acc = total > 0 ? correct / total : 0;
+
+      return (
+        <div className="text-xs text-gray-600">
+          {size} classes • {correct}/{total} correct • {formatter.format(acc)}
+        </div>
+      );
+    }
+
+    return (
+      <div className="overflow-x-auto">
+        <table className="table-auto border-collapse text-xs">
+          <tbody>
+            {confusionMatrix.map((row, i) => (
+              <tr key={i}>
+                {row.map((val, j) => (
+                  <td
+                    key={`${i}-${j}`}
+                    className={`px-2 py-1 border text-center ${
+                      i === j
+                        ? "bg-emerald-50 font-semibold text-emerald-700"
+                        : "bg-white"
+                    }`}
+                    style={{ minWidth: 36 }}
+                  >
+                    {val}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
+    );
+  };
+
+  return (
+    <section className="my-8">
+      <h3 className="text-2xl font-bold mb-1">Model Performance Metrics</h3>
+      <p className="text-sm text-gray-600 mb-6">
+        Overview of deployed models and the currently active model
+      </p>
+
+     
+<div className="grid grid-cols-1 lg:grid-cols-13 gap-4 mb-4">
+  
+  <div className="lg:col-span-5">
+    <Card className="p-5 bg-gradient-to-br from-slate-50 to-white border shadow-sm h-full">
+      <div className="mb-3">
+        <div className="text-xs uppercase tracking-wide text-gray-500 font-semibold">
+          Active Model
+        </div>
+        <div className="text-lg font-semibold break-all">
+          {activeModelName ?? "—"}
+        </div>
+        <div className="text-xs text-gray-500 mt-1">
+          ID: {activeModelId ?? "—"}
+          {previousModelId ? ` • Prev: ${previousModelId}` : ""}
+        </div>
+      </div>
+
+      <div className="pt-3 border-t">
+        <div className="text-xs font-semibold text-gray-600 mb-1">
+          Confusion Matrix
+        </div>
+        {renderConfusionMatrix()}
+      </div>
+    </Card>
+  </div>
+
+  <div className="lg:col-span-4">
+    <MetricCard
+      label="Accuracy"
+      value={formatter.format(accuracy)}
+      percent={percent(accuracy)}
+      barColor="bg-indigo-500"
+    />
+  </div>
+
+  <div className="lg:col-span-4">
+    <MetricCard
+      label="F1 Score"
+      value={formatter.format(f1Score)}
+      percent={percent(f1Score)}
+      barColor="bg-indigo-500"
+    />
+  </div>
+</div>
+
+<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+  <Card className="p-5 bg-white border shadow-sm">
+    <div className="text-xs uppercase tracking-wide text-gray-500 font-semibold">
+      Total Models Available
     </div>
+    <div className="text-4xl font-bold mt-2">{modelsAvailable}</div>
+  </Card>
+
+  <MetricCard
+    label="Precision"
+    value={formatter.format(precision)}
+    percent={percent(precision)}
+    barColor="bg-yellow-500"
+  />
+
+  <MetricCard
+    label="Recall"
+    value={formatter.format(recall)}
+    percent={percent(recall)}
+    barColor="bg-rose-500"
+  />
+</div>
+
+    </section>
+  );
+}
+
+/* ---------- Reusable metric card ---------- */
+
+function MetricCard({
+  label,
+  value,
+  percent,
+  barColor,
+  showPercent = false,
+}: {
+  label: string;
+  value: string;
+  percent: number;
+  barColor: string;
+  showPercent?: boolean;
+}) {
+  const gradient = barColor.includes("indigo")
+    ? "bg-gradient-to-r from-indigo-500 to-purple-500"
+    : barColor.includes("yellow")
+    ? "bg-gradient-to-r from-yellow-400 to-orange-400"
+    : barColor.includes("rose")
+    ? "bg-gradient-to-r from-rose-500 to-pink-400"
+    : barColor.includes("emerald")
+    ? "bg-gradient-to-r from-emerald-500 to-teal-400"
+    : "bg-gradient-to-r from-slate-400 to-slate-600";
+  return (
+    <Card className="p-5 bg-white border shadow-sm h-full flex flex-col">
+      <div className="flex items-center justify-between mb-1">
+        <div className="text-xs uppercase tracking-wide text-gray-500 font-semibold">
+          {label}
+        </div>
+        {showPercent && (
+          <div className="text-xs text-gray-500">{percent}%</div>
+        )}
+      </div>
+
+      <div className="text-2xl font-bold mb-3">{value}</div>
+
+     <div className="mt-auto">
+  <ProgressBar value={percent} gradient={gradient} />
+</div>
+
+    </Card>
   );
 }

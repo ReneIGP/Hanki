@@ -182,33 +182,33 @@ export function AdminDashboard() {
             />
           )}
           <div className="relative w-80 h-full border-r bg-white lg:bg-transparent">
-            <TabsList className="flex flex-col h-auto w-80 justify-start bg-transparent rounded-none p-4">
+            <TabsList className="flex flex-col h-auto w-80 justify-start bg-transparent rounded-none p-4 space-y-2">
               <TabsTrigger
-                className="w-full text-lg font-semibold data-[state=active]:bg-accent"
+                className="w-full text-lg font-semibold data-[state=active]:bg-accent cursor-pointer"
                 value="overview"
               >
                 Overview
               </TabsTrigger>
               <TabsTrigger
-                className="w-full text-lg font-semibold data-[state=active]:bg-accent"
+                className="w-full text-lg font-semibold data-[state=active]:bg-accent cursor-pointer"
                 value="model-control"
               >
                 Model Control
               </TabsTrigger>
               <TabsTrigger
-                className="w-full text-lg font-semibold data-[state=active]:bg-accent"
+                className="w-full text-lg font-semibold data-[state=active]:bg-accent cursor-pointer"
                 value="training"
               >
                 Training
               </TabsTrigger>
               <TabsTrigger
-                className="w-full text-lg font-semibold data-[state=active]:bg-accent"
+                className="w-full text-lg font-semibold data-[state=active]:bg-accent cursor-pointer"
                 value="retraining"
               >
                 Retraining
               </TabsTrigger>
               <TabsTrigger
-                className="w-full text-lg font-semibold data-[state=active]:bg-accent"
+                className="w-full text-lg font-semibold data-[state=active]:bg-accent cursor-pointer"
                 value="data-collection"
               >
                 Data Collection
@@ -220,15 +220,16 @@ export function AdminDashboard() {
         <div className="flex-1 h-full p-4 lg:p-8 overflow-auto">
           <TabsContent value="overview">
             <div>
-              <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded">
-                <strong>Current Active Model:</strong> {activeModel.name}
-              </div>
               <ModelPerformanceMetrics
-                modelsDeployed={models.length}
+                modelsAvailable={models.length}
                 accuracy={activeModel.accuracy}
                 f1Score={activeModel.f1_score}
                 precision={activeModel.precision}
                 recall={activeModel.recall}
+                activeModelName={activeModel.name}
+                activeModelId={activeModel.id}
+                previousModelId={(activeModel as any).previous_model ?? (activeModel as any).previous_model_id ?? null}
+                confusionMatrix={(activeModel as any).confusion_matrix ?? []}
               />
             </div>
           </TabsContent>
