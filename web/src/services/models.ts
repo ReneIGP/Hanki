@@ -9,7 +9,7 @@ export interface TrainedModel {
     confusion_matrix: number[][];
     recall: number;
     precision: number;
-    previous_model_id: number | null;
+    previous_model: number | null;
 }
 
 interface GetModelsResponse {

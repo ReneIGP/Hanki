@@ -64,7 +64,7 @@ export function AdminDashboard() {
     return models.map((m) => ({
       id: m.id,
       name: m.name,
-      previous_model_id: m.previous_model_id,
+      previous_model_id: m.previous_model,
     }));
   }, [models]);
 
@@ -152,7 +152,6 @@ export function AdminDashboard() {
         </DialogContent>
       </Dialog>
 
-      {/* Hamburger Menu Button for Mobile */}
       <Button
         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
         className="fixed top-4 left-4 z-50 lg:hidden"
@@ -171,21 +170,17 @@ export function AdminDashboard() {
         defaultValue="overview"
         className="flex flex-col lg:flex-row h-full w-full"
       >
-        {/* Sidebar with responsive overlay */}
         <div
           className={`fixed lg:static inset-0 z-40 lg:z-auto transform transition-transform duration-300 ease-in-out lg:transform-none ${
             isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
           }`}
         >
-          {/* Overlay for mobile */}
           {isSidebarOpen && (
             <div
               className="fixed inset-0 bg-black/50 lg:hidden"
               onClick={() => setIsSidebarOpen(false)}
             />
           )}
-
-          {/* Sidebar content */}
           <div className="relative w-80 h-full border-r bg-white lg:bg-transparent">
             <TabsList className="flex flex-col h-auto w-80 justify-start bg-transparent rounded-none p-4">
               <TabsTrigger
@@ -275,7 +270,7 @@ export function AdminDashboard() {
                             }`}
                           >
                             <td className="p-2">{r.id}</td>
-                            <td className="p-2">{r.previous_model_id ?? "—"}</td>
+                            <td className="p-2">{r.previous_model ?? "—"}</td>
                             <td className="p-2">
                               {r.name}
                               {activeModelId === r.id && (
