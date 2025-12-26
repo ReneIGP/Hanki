@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import FileUploader from "../components/admin/FileUploader";
 import ModelPerformanceMetrics from "../components/admin/ModelPerformanceMetrics";
 import Retraining from "../components/admin/ReTrainingPanel";
 import DataCollection from "@/components/admin/DataCollect";
@@ -21,7 +20,6 @@ type tabs =
   | "model-control"
   | "training"
   | "retraining"
-  | "data-control"
   | "data-collection";
 
 export function AdminDashboard() {
@@ -119,7 +117,8 @@ export function AdminDashboard() {
     return found ?? { id: null, name: "No Active Model", precision: 0, accuracy: 0, f1_score: 0, is_active: false, confusion_matrix: [], recall: 0 };
   }, [models, activeModelId]);
 
-  const handleTrainModel = async (file: File) => {
+  // useless code, we already have a training panel, why tf do we need this?
+ /* const handleTrainModel = async (file: File) => {
     try {
       await trainModel(file);
       setActiveTab("model-control");
@@ -127,7 +126,7 @@ export function AdminDashboard() {
       alert(e?.message || "Failed to start training");
     }
   };
-
+*/
   return (
     <div className="flex w-full bg-white text-black overflow-hidden">
       <Dialog open={showConfirmation} onOpenChange={setShowConfirmation}>
@@ -177,12 +176,6 @@ export function AdminDashboard() {
               value="retraining"
             >
               Retraining
-            </TabsTrigger>
-            <TabsTrigger
-              className="w-full text-lg font-semibold data-[state=active]:bg-accent"
-              value="data-control"
-            >
-              Data Control
             </TabsTrigger>
             <TabsTrigger
               className="w-full text-lg font-semibold data-[state=active]:bg-accent"
@@ -290,9 +283,6 @@ export function AdminDashboard() {
             <ScrollArea className="h-full">
               <DataCollection />
             </ScrollArea>
-          </TabsContent>
-          <TabsContent value="data-control">
-            <FileUploader onUpload={handleTrainModel} />
           </TabsContent>
         </div>
       </Tabs>
