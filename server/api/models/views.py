@@ -388,3 +388,24 @@ def uploadLabelImage(request, label_id):
         "label_id": label_id,
         "image_url": image_url
     }, status=status.HTTP_200_OK)
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def getLabelById(request, label_id):
+    try:
+        label = Label.objects.filter(id=label_id).values("id", "name", "example_image").first()
+        if not label:
+            return Response({"error": "Label not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        active_model = TrainedModel.objects.filter(is_active=True).first()
+        active_label_ids = set(active_model.active_labels.values_list("id", flat=True)) if active_model else set()
+
+        if label["example_image"]:
+            request_scheme = request.scheme
+            request_host = request.get_host()
+            label["example_image"] = f"{request_scheme}://{request_host}/media/{label['example_image']}"
+        label["is_active"] = label["id"] in active_label_ids
+
+        return Response(label, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

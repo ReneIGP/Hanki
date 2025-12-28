@@ -11,7 +11,8 @@ from api.models.views import (
     getActiveModel,
     getCurrentActiveLabels,
     getAllLabels,
-    uploadLabelImage
+    uploadLabelImage,
+    getLabelById
 )
 from api.user.views import signup, getStats
 
@@ -32,5 +33,6 @@ urlpatterns = router.urls + [
     path('models/status/', getActiveModel, name='active-model'),
     path('models/active-labels/', getCurrentActiveLabels, name="active-labels"), # don't use this one, it is to be deleted at the end, use getAllLabels with query active=true
     path('models/labels/', getAllLabels, name="all-labels"),
-    path('models/labels/<int:label_id>/upload-image/', uploadLabelImage, name="upload-label-image")
+    path('models/labels/<int:label_id>/upload-image/', uploadLabelImage, name="upload-label-image"),
+    path('models/labels/<int:label_id>/', getLabelById, name='get_label_by_id'),
 ]
