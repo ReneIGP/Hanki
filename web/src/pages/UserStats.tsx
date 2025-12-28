@@ -19,7 +19,7 @@ export function UserStats() {
             setStats(response.data);
         });
 
-        apiClient.get("api/models/labels/").then((response) => {
+        apiClient.get("api/models/labels/?active=true").then((response) => {
             setLabels(response.data.labels);
         });
     }, [])

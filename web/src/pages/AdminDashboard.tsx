@@ -5,6 +5,7 @@ import ModelPerformanceMetrics from "../components/admin/ModelPerformanceMetrics
 import Retraining from "../components/admin/ReTrainingPanel";
 import DataCollection from "@/components/admin/DataCollect";
 import TrainingPanel from "../components/admin/TrainingPanel";
+import Labels from "@/components/admin/Labels";
 import {
   getModels,
   type TrainedModel,
@@ -20,7 +21,8 @@ type tabs =
   | "model-control"
   | "training"
   | "retraining"
-  | "data-collection";
+  | "data-collection"
+  | "labels";
 
 export function AdminDashboard() {
   const isAdmin = true;
@@ -213,6 +215,12 @@ export function AdminDashboard() {
               >
                 Data Collection
               </TabsTrigger>
+              <TabsTrigger
+                className="w-full text-lg font-semibold data-[state=active]:bg-accent cursor-pointer"
+                value="labels"
+              >
+                Labels
+              </TabsTrigger>
             </TabsList>
           </div>
         </div>
@@ -324,6 +332,9 @@ export function AdminDashboard() {
             <ScrollArea className="h-full">
               <DataCollection />
             </ScrollArea>
+          </TabsContent>
+          <TabsContent value="labels">
+              <Labels />
           </TabsContent>
         </div>
       </Tabs>
