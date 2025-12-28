@@ -359,6 +359,10 @@ def uploadLabelImage(request, label_id):
     if not image:
         return Response({"error": "Missing image"}, status=status.HTTP_400_BAD_REQUEST)
 
+    allowed_types = ["image/jpeg", "image/png", "image/gif", "image/webp"]
+    if image.content_type not in allowed_types:
+        return Response({"error": "Only JPEG, PNG, GIF, and WEBP images are allowed."}, status=status.HTTP_400_BAD_REQUEST)
+
     import os
     ext = os.path.splitext(image.name)[1] or ".jpg"
 
