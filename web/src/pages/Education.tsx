@@ -203,7 +203,12 @@ export function Education() {
         const checkModelStatus = async () => {
             try {
                 const response = await apiClient.get("api/models/status/");
-                setModelLoaded(!!response.data.active_model_id);
+                console.log(response)
+                if (response.data.active_model_id != null) {
+                    setModelLoaded(true);
+                } else {
+                    setModelLoaded(false);
+                }
             } catch (error) {
                 console.error("Could not verify model status:", error);
                 setModelLoaded(false);

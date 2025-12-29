@@ -8,15 +8,15 @@ import { Education } from "./pages/Education";
 import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
 import { NotFound } from "./pages/NotFound";
-import AdminDashboard from "./pages/AdminDashboard";
+import { AdminDashboard } from "./pages/AdminDashboard";
 import { UserStats } from "./pages/UserStats";
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Navigation />
-        <div className="p-8 w-full h-dvh">
+        <div className="p-4 w-full h-screen bg-background">
+          <Navigation />
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
