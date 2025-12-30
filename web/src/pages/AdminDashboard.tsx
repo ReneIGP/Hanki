@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import ModelPerformanceMetrics from "../components/admin/ModelPerformanceMetrics";
@@ -37,6 +37,24 @@ export function AdminDashboard() {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [selectedModelId, setSelectedModelId] = useState<number | null>(null);
 
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const triggerSmartRefetch = useCallback(() => {
+    console.log("Trigger smart refetch sequence...");
+    
+    setRefreshKey((prev) => prev + 1);
+    
+    setTimeout(() => {
+        console.log("Retry 1...");
+        setRefreshKey((prev) => prev + 1);
+    }, 1000);
+
+    setTimeout(() => {
+        console.log("Retry 2...");
+        setRefreshKey((prev) => prev + 1);
+    }, 3000);
+  }, []);
+
   useEffect(() => {
     setLoading(true);
     setError(null);
@@ -60,7 +78,7 @@ export function AdminDashboard() {
         setError(e?.message || "Failed to load models");
       })
       .finally(() => setLoading(false));
-  }, [activeModelId]);
+  }, [activeModelId, refreshKey]); 
 
   const tableRows = useMemo(() => {
     return models.map((m) => ({
@@ -129,6 +147,16 @@ export function AdminDashboard() {
       previous_model_id: null,
     };
   }, [models, activeModelId]);
+
+  const handleTrainModel = async (file: File) => {
+    try {
+      await trainModel(file);
+      setActiveTab("model-control");
+      triggerSmartRefetch();
+    } catch (e: any) {
+      alert(e?.message || "Failed to start training");
+    }
+  };
 
   return (
     <div className="flex w-full bg-white text-black overflow-hidden">
@@ -323,10 +351,10 @@ export function AdminDashboard() {
             </div>
           </TabsContent>
           <TabsContent value="retraining">
-            <Retraining />
+            <Retraining onModelUpdate={triggerSmartRefetch} />
           </TabsContent>
           <TabsContent value="training">
-            <TrainingPanel />
+            <TrainingPanel onModelUpdate={triggerSmartRefetch} />
           </TabsContent>
           <TabsContent value="data-collection">
             <ScrollArea className="h-full">
