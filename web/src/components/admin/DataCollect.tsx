@@ -54,11 +54,13 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
   }, [isRecording]);
 
   const handleStartStopRecording = () => {
-    if (!label.trim()) {
+    const normalizedLabel = label.trim().toLowerCase();
+    if (!normalizedLabel) {
       setMessage('Please enter a label before recording.');
       setMessageType('error');
       return;
     }
+    const exists = collectedData.some(d => d.label === normalizedLabel);
 
     if (!handDetected) {
       setMessage('No hand detected! Please show your hand to the camera.');
@@ -70,7 +72,12 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       setIsRecording(true);
       sequenceBufferRef.current = [];
       setFrameCount(0);
+
+      if (exists) {
+        setMessage(`Adding samples to existing category: "${normalizedLabel}"`);
+      } else {
         setMessage('Recording started. Make your sign and hold it!');
+      }
       setMessageType('info');
     } else {
       setIsRecording(false);
