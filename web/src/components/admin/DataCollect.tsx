@@ -70,7 +70,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       setIsRecording(true);
       sequenceBufferRef.current = [];
       setFrameCount(0);
-      setMessage('Recording started. Make your sign and hold it!');
+        setMessage('Recording started. Make your sign and hold it!');
       setMessageType('info');
     } else {
       setIsRecording(false);
@@ -102,7 +102,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       }
     }
   };
-
+  
   const handleSave = () => {
     const buffer = sequenceBufferRef.current;
 
@@ -112,8 +112,9 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       return;
     }
 
+    const normalizedLabel = label.trim().toLowerCase();
     const data: CollectedData = {
-      label: label.trim().toLowerCase(),
+      label: normalizedLabel,
       data: buffer,
       frameCount: buffer.length,
       timestamp: new Date().toISOString()
@@ -124,7 +125,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
     }
 
     setCollectedData(prev => [...prev, data]);
-    setMessage(`✓ Saved sequence for label: ${label}`);
+    setMessage(`Saved sequence for label: ${normalizedLabel}`); 
     setMessageType('success');
     setCollectedCount(prev => prev + 1);
     sequenceBufferRef.current = [];
