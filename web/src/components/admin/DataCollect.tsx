@@ -113,7 +113,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
     }
 
     const data: CollectedData = {
-      label: label.trim(),
+      label: label.trim().toLowerCase(),
       data: buffer,
       frameCount: buffer.length,
       timestamp: new Date().toISOString()
