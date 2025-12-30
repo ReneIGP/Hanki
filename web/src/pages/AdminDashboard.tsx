@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import ModelPerformanceMetrics from "../components/admin/ModelPerformanceMetrics";
@@ -35,13 +35,31 @@ export function AdminDashboard() {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [selectedModelId, setSelectedModelId] = useState<number | null>(null);
 
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const triggerSmartRefetch = useCallback(() => {
+    console.log("Trigger smart refetch sequence...");
+    
+    setRefreshKey((prev) => prev + 1);
+    
+    setTimeout(() => {
+        console.log("Retry 1...");
+        setRefreshKey((prev) => prev + 1);
+    }, 1000);
+
+    setTimeout(() => {
+        console.log("Retry 2...");
+        setRefreshKey((prev) => prev + 1);
+    }, 3000);
+  }, []);
+
   useEffect(() => {
     setLoading(true);
     setError(null);
 
     getModels()
-      .then((data) => {
-        console.log("Fetched models:", data);
+        .then((data) => {
+            console.log("Fetched models:", data);
 
         setModels(data);
         if (data.length > 0 && activeModelId == null) {
@@ -58,13 +76,13 @@ export function AdminDashboard() {
         setError(e?.message || "Failed to load models");
       })
       .finally(() => setLoading(false));
-  }, [activeModelId]);
+  }, [activeModelId, refreshKey]); 
 
   const tableRows = useMemo(() => {
     return models.map((m) => ({
       id: m.id,
       name: m.name,
-      previous_model_id: m.previous_model,
+previous_model_id: m.previous_model,
     }));
   }, [models]);
 
@@ -128,6 +146,16 @@ export function AdminDashboard() {
     };
   }, [models, activeModelId]);
 
+  const handleTrainModel = async (file: File) => {
+    try {
+      await trainModel(file);
+      setActiveTab("model-control");
+      triggerSmartRefetch();
+    } catch (e: any) {
+      alert(e?.message || "Failed to start training");
+    }
+  };
+
   return (
     <div className="flex w-full bg-white text-black overflow-hidden">
       <Dialog open={showConfirmation} onOpenChange={setShowConfirmation}>
@@ -168,7 +196,7 @@ export function AdminDashboard() {
           setIsSidebarOpen(false);
         }}
         defaultValue="overview"
-        className="flex flex-col lg:flex-row h-full w-full"
+        className="flex flex-row h-full w-full"
       >
         <div
           className={`fixed lg:static inset-0 z-40 lg:z-auto transform transition-transform duration-300 ease-in-out lg:transform-none ${
@@ -315,10 +343,10 @@ export function AdminDashboard() {
             </div>
           </TabsContent>
           <TabsContent value="retraining">
-            <Retraining />
+            <Retraining onModelUpdate={triggerSmartRefetch} />
           </TabsContent>
           <TabsContent value="training">
-            <TrainingPanel />
+            <TrainingPanel onModelUpdate={triggerSmartRefetch} />
           </TabsContent>
           <TabsContent value="data-collection">
             <ScrollArea className="h-full">

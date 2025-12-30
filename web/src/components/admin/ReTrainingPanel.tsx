@@ -4,7 +4,11 @@ import type { Model } from '../../types/model';
 import type { RetrainResult } from '../../types/retrainResult';
 import { RetrainingContainer } from '../ui/RetrainingContainer';
 
-export default function Retraining() {
+interface ReTrainingPanelProps {
+  onModelUpdate?: () => void;
+}
+
+export default function Retraining({ onModelUpdate }: ReTrainingPanelProps) {
   const [models, setModels] = useState<Model[]>([]);
   const [selectedModel, setSelectedModel] = useState<Model | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -34,6 +38,10 @@ export default function Retraining() {
     try {
       const response = await apiClient.post(`/api/models/${selectedModel.id}/retrain/`, formData);
       setResult(response.data);
+
+      if (onModelUpdate) {
+        onModelUpdate();
+      }
     } catch (err: any) {
       setError(err.response?.data?.error || err.message || 'Network error occurred');
     } finally {

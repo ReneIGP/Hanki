@@ -23,6 +23,7 @@ def get_timestamp():
 @permission_classes([IsAuthenticated])
 def predictGesture(request):
     landmarks = request.data.get("data")
+    target_letter = request.data.get("target")
 
     if landmarks is None:
         return Response({"error": "No input data provided."}, status=status.HTTP_400_BAD_REQUEST)
@@ -40,10 +41,20 @@ def predictGesture(request):
             class_id = int(torch.argmax(probs))
             label_encoder = encoder['label_encoder']
             predicted_letter = label_encoder.inverse_transform([class_id])[0]
+            confidence_score = float(probs[class_id])
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    return Response({"prediction": predicted_letter}, status=status.HTTP_200_OK)
+    if target_letter is not None:
+        UserPrediction.objects.create(
+            model = TrainedModel.objects.filter(is_active=True).first(),
+            predicted_letter = predicted_letter,
+            target_letter = target_letter,
+            confidence_score = confidence_score,
+            user = request.user,
+        )
+
+    return Response({"prediction": predicted_letter, "confidence_score": confidence_score}, status=status.HTTP_200_OK)
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
@@ -264,3 +275,14 @@ def getActiveModel(request):
     active_id = active.id if active else None
     return Response({"active_model_id": active_id}, status=status.HTTP_200_OK)
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+# TODO: we should be cacheing this
+def getCurrentActiveLabels(request):
+    try:
+        model, encoder = load_latest_model_and_encoder()
+        label_enconder = encoder['label_encoder']
+        labels = label_enconder.classes_.tolist()
+        return Response({"labels": labels}, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
