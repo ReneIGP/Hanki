@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
-from .models import TrainedModel, UserPrediction
+from .models import TrainedModel, UserPrediction, Label
 from api.models.util import load_latest_model_and_encoder, prep_data_for_model
 import pandas as pd
 import io
@@ -60,7 +60,7 @@ def predictGesture(request):
 @permission_classes([IsAuthenticated])
 def getAllModels(request):
     try:
-        models = TrainedModel.objects.all().values("id", "name", "is_active", "precision", "recall", "f1_score", "accuracy", "confusion_matrix")
+        models = TrainedModel.objects.all().values("id", "name", "is_active", "precision", "recall", "f1_score", "accuracy", "confusion_matrix", "previous_model")
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -127,6 +127,13 @@ def trainNewModel(request):
         )
         new_model.csv_file.save(f"{timestamp}_initial_data.csv", ContentFile(file_content))
         new_model.save()
+
+        # update labels in the database
+        label_names = df['label'].unique()
+        for label_name in label_names:
+            Label.objects.get_or_create(name=label_name)
+        labels = Label.objects.filter(name__in=label_names)
+        new_model.active_labels.set(labels)
 
         return Response({
             "message": f"Model trained and saved as: {model_name}",
@@ -221,6 +228,13 @@ def retrainModelById(request, model_id):
         new_model.csv_file.save(f"{timestamp}_combined_data.csv", ContentFile(new_csv_content))
         new_model.save()
 
+        # update labels in hte database
+        label_names = df_combined['label'].unique()
+        for label_name in label_names:
+            Label.objects.get_or_create(name=label_name)
+        labels = Label.objects.filter(name__in=label_names)
+        new_model.active_labels.set(labels)
+
         return Response({
             "message": "Model retrained successfully",
             "new_model_id": new_model.id,
@@ -244,11 +258,20 @@ def retrainModelById(request, model_id):
 def selectModelById(request, model_id):
     try:
         TrainedModel.objects.update(is_active=False)
-        updated = TrainedModel.objects.filter(id=model_id).update(is_active=True)
-        if updated == 0:
-            return Response({"error": "Model not found."}, status=status.HTTP_404_NOT_FOUND)
-        else:
-            return Response({"message": f"Model {model_id}  set as active."}, status=status.HTTP_200_OK)
+        model = TrainedModel.objects.get(id=model_id)
+        model.is_active = True
+        model.save()
+
+        # update which labels are active
+        _, encoder = load_latest_model_and_encoder()
+        label_names = encoder['label_encoder'].classes_.tolist()
+        labels = Label.objects.filter(name__in=label_names)
+        model.active_labels.set(labels)
+        return Response({"message": f"Model {model_id} set as active."}, status=status.HTTP_200_OK)
+
+    except TrainedModel.DoesNotExist:
+        return Response({"error": "Model not found."}, status=status.HTTP_404_NOT_FOUND)
+
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -275,6 +298,7 @@ def getActiveModel(request):
     active_id = active.id if active else None
     return Response({"active_model_id": active_id}, status=status.HTTP_200_OK)
 
+# TODO remove this later, use "getAllLabels" instead
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 # TODO: we should be cacheing this
@@ -284,5 +308,104 @@ def getCurrentActiveLabels(request):
         label_enconder = encoder['label_encoder']
         labels = label_enconder.classes_.tolist()
         return Response({"labels": labels}, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def getAllLabels(request):
+    try:
+        active_model = TrainedModel.objects.filter(is_active=True).first()
+        active_label_ids = set(active_model.active_labels.values_list("id", flat=True)) if active_model else set()
+        labels = Label.objects.all().values("id", "name", "example_image")
+        label_list = []
+        for label in labels:
+            if label["example_image"]:
+                request_scheme = request.scheme
+                request_host = request.get_host()
+                label["example_image"] = f"{request_scheme}://{request_host}/media/{label['example_image']}"
+            label["is_active"] = label["id"] in active_label_ids
+            label_list.append(label)
+
+        # filter
+        active_param = request.query_params.get("active")
+        if active_param is not None:
+            filtered_labels = []
+            if active_param.lower() == "true":
+                for label in label_list:
+                    if label["is_active"]:
+                        filtered_labels.append(label)
+                label_list = filtered_labels
+            elif active_param.lower() == "false":
+                for label in label_list:
+                    if not label["is_active"]:
+                        filtered_labels.append(label)
+                label_list = filtered_labels
+
+        return Response({"labels": label_list}, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(["POST"])
+@parser_classes([MultiPartParser])
+@permission_classes([IsAuthenticated])
+def uploadLabelImage(request, label_id):
+    try:
+        label = Label.objects.get(id=label_id)
+    except Label.DoesNotExist:
+        return Response({"error": "Label not found"}, status=status.HTTP_404_NOT_FOUND)
+
+    image = request.FILES.get("image")
+    if not image:
+        return Response({"error": "Missing image"}, status=status.HTTP_400_BAD_REQUEST)
+
+    allowed_types = ["image/jpeg", "image/png", "image/gif", "image/webp"]
+    if image.content_type not in allowed_types:
+        return Response({"error": "Only JPEG, PNG, GIF, and WEBP images are allowed."}, status=status.HTTP_400_BAD_REQUEST)
+
+    import os
+    ext = os.path.splitext(image.name)[1] or ".jpg"
+
+    allowed_chars = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ._")
+    label_name = label.name
+    safe_chars = []
+    for c in label_name:
+        if c in allowed_chars:
+            safe_chars.append(c)
+        else:
+            safe_chars.append("_")
+    safe_label_name = "".join(safe_chars)
+    filename = f"{safe_label_name}{ext}"
+
+    label.example_image.save(filename, image, save=True)
+
+    image_url = None
+    if label.example_image:
+        image_url = request.build_absolute_uri(label.example_image.url)
+
+    return Response({
+        "message": "image processed",
+        "label_id": label_id,
+        "image_url": image_url
+    }, status=status.HTTP_200_OK)
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def getLabelById(request, label_id):
+    try:
+        label = Label.objects.filter(id=label_id).values("id", "name", "example_image").first()
+        if not label:
+            return Response({"error": "Label not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        active_model = TrainedModel.objects.filter(is_active=True).first()
+        active_label_ids = set(active_model.active_labels.values_list("id", flat=True)) if active_model else set()
+
+        if label["example_image"]:
+            request_scheme = request.scheme
+            request_host = request.get_host()
+            label["example_image"] = f"{request_scheme}://{request_host}/media/{label['example_image']}"
+        label["is_active"] = label["id"] in active_label_ids
+
+        return Response(label, status=status.HTTP_200_OK)
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
