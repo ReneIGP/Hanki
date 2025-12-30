@@ -4,48 +4,19 @@ import { SignFlipCard } from "../components/SignFlipCard";
 import { PredictionPanel } from "../components/PredictionPanel";
 import apiClient from "../cfg/api";
 
-const images = import.meta.glob('../assets/ASL_Letters/*.jpg', { eager: true });
-
 export function Education() {
-    const allSigns = [
-        "A",
-        "B",
-        "C",
-        "D",
-        "E",
-        "F",
-        "G",
-        "H",
-        "I",
-        "J",
-        "K",
-        "L",
-        "M",
-        "N",
-        "O",
-        "P",
-        "Q",
-        "R",
-        "S",
-        "T",
-        "U",
-        "V",
-        "W",
-        "X",
-        "Y",
-        "Z",
-    ];
-    const [remainingSet, setRemainingSet] = useState<string[]>([...allSigns]);
+    const [allSigns, setAllSigns] = useState<string[] | null>(null);
     const [isLearning, setIsLearning] = useState<boolean>(false);
     const [record, setRecord] = useState<boolean>(false);
     const [currentCard, setCurrentCard] = useState<string>("");
     const [showWebcam, setShowWebcam] = useState<boolean>(false);
-    const [prediction, setPrediction] = useState<string>("");
+    const [prediction, setPrediction] = useState<string | null>(null);
     const [isProcessing, setIsProcessing] = useState<boolean>(false);
     const [landmarks, setLandmarks] = useState<number[][]>([]);
     const [isHintActive, setIsHintActive] = useState<boolean>(false);
     const [isHandDetected, setIsHandDetected] = useState<boolean>(false);
     const [modelLoaded, setModelLoaded] = useState<boolean>(true);
+    const [errMsg, setErrMsg] = useState<string | null>(null);
 
     const handleLandmarksDetected = useCallback((landmarks: any) => {
         setLandmarks((prevLandmarks) => {
@@ -60,90 +31,49 @@ export function Education() {
     }, []);
 
     const pickNextSign = useCallback(() => {
-        setRemainingSet((prev) => {
-            // if remaining set is empty we have learned all
-            if (prev.length === 0) {
-                stopLearning();
-                window.alert("You have learned the whole set! Good job!");
-                return prev;
-            }
-
-            setCurrentCard(prev[(Math.random() * prev.length) | 0]);
-            setShowWebcam(false);
-            setPrediction("");
-            setIsHintActive(false);
-
-            setTimeout(() => {
-                setShowWebcam(true);
-            }, 3500);
-
-            return prev;
-        });
+        
     }, []);
 
     const makePredictionRequest = useCallback(async () => {
         if (isProcessing) {
-            console.error("Already processing a request.");
-            window.alert("Already processing a prediction!");
             return;
         }
 
         if (landmarks.length === 0) {
-            setPrediction("Insufficient Data");
+            setErrMsg("Insufficient Data");
             return;
         }
 
         try {
-            setIsProcessing(() => true);
-
-            console.log(landmarks);
+            setIsProcessing(true);
 
             const response = await apiClient.post("api/models/predict/ ", {
                 data: landmarks,
                 target: currentCard
             });
 
-            console.log(response.data.prediction);
             const predictionResult = response.data.prediction;
             setPrediction(predictionResult);
 
             if (predictionResult === currentCard) {
-                setRemainingSet((prev) => {
-                    const newRemaining = prev.slice(0, -1);
-                    return newRemaining;
-                });
                 pickNextSign();
             }
         } catch (error: any) {
-            console.error("Error getting prediction:", error);
-            setPrediction("Error");
+            setErrMsg("Error getting prediction.");
         } finally {
             setIsProcessing(false);
         }
     }, [isProcessing, currentCard, pickNextSign, landmarks]);
 
-    // TODO: change this so it is an option for the user so he can reset only "alphabet" or "numbers" and start learning again instead of this
     const startLearning = () => {
         // reset all states to start over again
-        setRemainingSet([...allSigns]);
-        setCurrentCard(allSigns[allSigns.length - 1]);
+        pickNextSign();
         setIsLearning(true);
         setPrediction("");
 
         setTimeout(() => {
             setShowWebcam(true);
         }, 1500);
-    };
-
-    const stopLearning = () => {
-        setIsLearning(false);
-        setShowWebcam(false);
-        setCurrentCard("");
-        setPrediction("");
-        setIsProcessing(false);
-        setRemainingSet([...allSigns]);
-        setRecord(false);
-        setIsHandDetected(false);
     };
 
     const showLetter = () => {
@@ -186,7 +116,7 @@ export function Education() {
         if (!record && landmarks.length >= 1) {
             makePredictionRequest();
         } else if (!record) {
-            setPrediction("Insufficient Data");
+            setErrMsg("Insufficient Data");
         }
     }, [record]);
 
@@ -194,27 +124,34 @@ export function Education() {
     useEffect(() => {
         if (!isHandDetected && record) {
             setRecord(false);
-            setPrediction("Hand lost. Recording stopped.");
+            setErrMsg("Hand lost. Recording stopped.");
         }
     }, [isHandDetected, record]);
 
-    // checks for active model on mount
+    //load data & model
     useEffect(() => {
-        const checkModelStatus = async () => {
-            try {
-                const response = await apiClient.get("api/models/status/");
-                console.log(response)
-                if (response.data.active_model_id != null) {
-                    setModelLoaded(true);
-                } else {
-                    setModelLoaded(false);
-                }
-            } catch (error) {
-                console.error("Could not verify model status:", error);
+        apiClient
+        .get("api/models/status/")
+        .then((resp) => {
+            if (resp.data.active_model_id != null) {
+                setModelLoaded(true);
+            } else {
                 setModelLoaded(false);
             }
-        };
-        checkModelStatus();
+        })
+        .catch(() => setErrMsg("Failed to load model."));
+
+        apiClient
+        .get("api/models/labels/")
+        .then((resp) => setAllSigns(resp.data))
+        .catch(() => setErrMsg("Failed to load labels."))
+
+        apiClient
+        .get("api/users/stats")
+        .then((resp) => {
+            console.log(resp.data)
+        })
+        .catch((err) => setErrMsg("Failed to load user stats."))
     }, []);
 
     return (
@@ -241,7 +178,6 @@ export function Education() {
                             {/* Flip Card */}
                             <SignFlipCard
                                 sign={currentCard}
-                                image={images[`../assets/ASL_Letters/${currentCard}.jpg`]?.default}
                                 revealImage={isHintActive}
                                 showWebcam={showWebcam}
                                 isLearning={isLearning}
@@ -264,14 +200,6 @@ export function Education() {
                                         isProcessing={isProcessing}
                                     />
                                 )}
-
-                                {/* DO NOT MOVE — User requested this stays here */}
-                                <button
-                                    onClick={stopLearning}
-                                    className="px-6 py-3 text-base bg-red-500 text-white rounded-lg font-semibold transition-all duration-200 hover:bg-red-600 hover:-translate-y-0.5 cursor-pointer"
-                                >
-                                    Stop Learning
-                                </button>
                             </div>
                         </div>
                     </>

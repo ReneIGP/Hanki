@@ -1,5 +1,5 @@
 interface PredictionPanelProps {
-    prediction: string;
+    prediction: string | null;
     currentCard: string;
     isProcessing: boolean;
 }
