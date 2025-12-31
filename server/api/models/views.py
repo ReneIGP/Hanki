@@ -60,7 +60,7 @@ def predictGesture(request):
 @permission_classes([IsAuthenticated])
 def getAllModels(request):
     try:
-        models = TrainedModel.objects.all().values("id", "name", "is_active", "precision", "recall", "f1_score", "accuracy", "confusion_matrix")
+        models = TrainedModel.objects.all().values("id", "name", "is_active", "precision", "recall", "f1_score", "accuracy", "confusion_matrix", "previous_model")
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
