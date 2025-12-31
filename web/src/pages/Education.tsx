@@ -78,6 +78,8 @@ export function Education() {
             setPredictedLabel(response.data.prediction);
 
             if (response.data.prediction === targetLabel) {
+                const nStats = await apiClient.get("api/users/stats")
+                setUserStats(nStats.data);
                 pickNextSign();
             }
         } catch (error: any) {
