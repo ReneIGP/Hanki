@@ -14,7 +14,7 @@ export function Education() {
     const [isProcessing, setIsProcessing] = useState<boolean>(false);
     const [landmarks, setLandmarks] = useState<number[][]>([]);
     const [isHintActive, setIsHintActive] = useState<boolean>(false);
-    const [isHandDetected, setIsHandDetected] = useState<boolean>(false);
+    const [handDetected, setHandDetected] = useState<boolean>(false);
     const [modelLoaded, setModelLoaded] = useState<boolean>(true);
     const [errMsg, setErrMsg] = useState<string | null>(null);
 
@@ -24,10 +24,6 @@ export function Education() {
             prevLandmarks.push(landmarks);
             return [...prevLandmarks];
         });
-    }, []);
-
-    const handleHandDetected = useCallback((detected: boolean) => {
-        setIsHandDetected(detected);
     }, []);
 
     const pickNextSign = useCallback(() => {
@@ -94,7 +90,7 @@ export function Education() {
     // on spacebar press make the request
     useEffect(() => {
         const handleKeyPress = (event: any) => {
-            if (event.code === "Space" && isLearning && showWebcam && isHandDetected) {
+            if (event.code === "Space" && isLearning && showWebcam && handDetected) {
                 // prevent accidental scroll
                 event.preventDefault();
                 setRecord((prev) => !prev);
@@ -103,7 +99,7 @@ export function Education() {
 
         window.addEventListener("keydown", handleKeyPress);
         return () => window.removeEventListener("keydown", handleKeyPress);
-    }, [isLearning, showWebcam, isHandDetected]);
+    }, [isLearning, showWebcam, handDetected]);
 
     const prevRecordRef = useRef(record);
 
@@ -122,11 +118,11 @@ export function Education() {
 
     // this stops recording if hand is lost while recording
     useEffect(() => {
-        if (!isHandDetected && record) {
+        if (!handDetected && record) {
             setRecord(false);
             setErrMsg("Hand lost. Recording stopped.");
         }
-    }, [isHandDetected, record]);
+    }, [handDetected, record]);
 
     //load data & model
     useEffect(() => {
@@ -182,14 +178,14 @@ export function Education() {
                                 showWebcam={showWebcam}
                                 isLearning={isLearning}
                                 onLandmarksDetected={handleLandmarksDetected}
-                                onHandDetected={handleHandDetected}
+                                setHandDetected={setHandDetected}
                             />
 
                             {/* Prediction Panel + Controls */}
                             <div className="flex flex-col gap-5 items-center">
                                 {showWebcam && (
-                                    <div className={`text-sm font-semibold ${isHandDetected ? 'text-green-600' : 'text-red-600'}`}>
-                                        {isHandDetected ? '✓ Hand Detected' : '✗ No Hand Detected'} 
+                                    <div className={`text-sm font-semibold ${handDetected ? 'text-green-600' : 'text-red-600'}`}>
+                                        {handDetected ? '✓ Hand Detected' : '✗ No Hand Detected'} 
                                     </div>
                                 )}
                                 {/* Prediction Panel */}

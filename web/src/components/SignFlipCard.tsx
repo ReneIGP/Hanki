@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { WebCam } from "./Webcam";
 
 interface SignFlipCardProps {
@@ -6,8 +7,7 @@ interface SignFlipCardProps {
   showWebcam: boolean;
   revealImage: boolean;
   isLearning: boolean;
-  // onLandmarksDetected: (landmarks: any) => void;
-  onHandDetected?: (detected: boolean) => void;
+  setHandDetected: Dispatch<SetStateAction<boolean>>;
   onLandmarksDetected: (landmarks: number[] | null) => void;
 }
 
@@ -18,7 +18,7 @@ export function SignFlipCard({
   revealImage,
   isLearning,
   onLandmarksDetected,
-  onHandDetected,
+  setHandDetected,
 }: SignFlipCardProps) {
   return (
     <div
@@ -70,7 +70,7 @@ export function SignFlipCard({
         >
           <WebCam
             onLandmarksDetected={onLandmarksDetected}
-            onHandDetected={onHandDetected}
+            setHandDetected={setHandDetected}
             isActive={showWebcam && isLearning}
           />
         </div>
