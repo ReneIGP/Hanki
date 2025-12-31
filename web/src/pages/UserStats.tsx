@@ -3,14 +3,14 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 
-interface LetterStat {
+export interface LetterStat {
     target_letter: string;
     matched_count: number;
     total_count: number;
     match_percentage: number;
 }
 
-interface Label { 
+export interface Label { 
     id: number;
     name: string;
     example_image: string;

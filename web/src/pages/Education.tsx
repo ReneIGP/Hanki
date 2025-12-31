@@ -3,19 +3,23 @@ import { LearningStartScreen } from "../components/LearningStartScreen";
 import { SignFlipCard } from "../components/SignFlipCard";
 import { PredictionPanel } from "../components/PredictionPanel";
 import apiClient from "../cfg/api";
+import { type LetterStat, type Label } from "./UserStats";
 
 export function Education() {
-    const [allSigns, setAllSigns] = useState<string[] | null>(null);
-    const [isLearning, setIsLearning] = useState<boolean>(false);
-    const [record, setRecord] = useState<boolean>(false);
-    const [currentCard, setCurrentCard] = useState<string>("");
-    const [showWebcam, setShowWebcam] = useState<boolean>(false);
-    const [prediction, setPrediction] = useState<string | null>(null);
-    const [isProcessing, setIsProcessing] = useState<boolean>(false);
+    const [allLabels, setAllLabels] = useState<Label[]>([]);
+    const [targetLabel, setTargetLabel] = useState<string>("");
+    const [predictedLabel, setPredictedLabel] = useState<string | null>(null);
+    const [userStats, setUserStats] = useState<LetterStat[]>([]);
     const [landmarks, setLandmarks] = useState<number[][]>([]);
+    
     const [isHintActive, setIsHintActive] = useState<boolean>(false);
     const [handDetected, setHandDetected] = useState<boolean>(false);
+    const [showWebcam, setShowWebcam] = useState<boolean>(false);
     const [modelLoaded, setModelLoaded] = useState<boolean>(true);
+    const [isLearning, setIsLearning] = useState<boolean>(false);
+    const [record, setRecord] = useState<boolean>(false);
+    const [isProcessing, setIsProcessing] = useState<boolean>(false);
+
     const [errMsg, setErrMsg] = useState<string | null>(null);
 
     const handleLandmarksDetected = useCallback((landmarks: any) => {
@@ -27,8 +31,31 @@ export function Education() {
     }, []);
 
     const pickNextSign = useCallback(() => {
-        
-    }, []);
+        if(allLabels.length < 1) return;
+
+        const weights = allLabels.map((label) => { 
+            const uStat = userStats.find((v) => v.target_letter == label.name);
+
+            if(!uStat) return 1;
+
+            return Math.max((1 - uStat.match_percentage) * 20, 10);
+        })
+
+        const cumulativeWeights = [weights[0]];
+
+        for(let i = 1; i < weights.length; i++) {
+            cumulativeWeights.push(weights[i - 1] +  weights[i]);
+        }
+
+        const maxCumulativeWeight = cumulativeWeights[cumulativeWeights.length - 1];
+        const randomNumber = maxCumulativeWeight * Math.random();
+
+        for (let i = 0; i < allLabels.length; i += 1) {
+            if (cumulativeWeights[i] >= randomNumber) {
+                return setTargetLabel(allLabels[i].name);
+            }
+        }
+    }, [allLabels, userStats]);
 
     const makePredictionRequest = useCallback(async () => {
         if (isProcessing) {
@@ -45,13 +72,12 @@ export function Education() {
 
             const response = await apiClient.post("api/models/predict/ ", {
                 data: landmarks,
-                target: currentCard
+                target: targetLabel
             });
 
-            const predictionResult = response.data.prediction;
-            setPrediction(predictionResult);
+            setPredictedLabel(response.data.prediction);
 
-            if (predictionResult === currentCard) {
+            if (response.data.prediction === targetLabel) {
                 pickNextSign();
             }
         } catch (error: any) {
@@ -59,13 +85,13 @@ export function Education() {
         } finally {
             setIsProcessing(false);
         }
-    }, [isProcessing, currentCard, pickNextSign, landmarks]);
+    }, [isProcessing, targetLabel, pickNextSign, landmarks]);
 
     const startLearning = () => {
         // reset all states to start over again
         pickNextSign();
         setIsLearning(true);
-        setPrediction("");
+        setPredictedLabel(null);
 
         setTimeout(() => {
             setShowWebcam(true);
@@ -75,12 +101,11 @@ export function Education() {
     const showLetter = () => {
         setIsHintActive(true);
         setShowWebcam(false);
-        setPrediction("Hint"); 
-        
+            
         // flip back to the webcam after 2 seconds (2000ms)
         setTimeout(() => {
             setShowWebcam(true);
-            setPrediction(""); // reset prediction text
+            setPredictedLabel(""); // reset prediction text
             setTimeout(() => { // added timeout so that the default is not shown when flipping
                 setIsHintActive(false);
             }, 350);
@@ -106,7 +131,7 @@ export function Education() {
     useEffect(() => {
         if (record && !prevRecordRef.current) {
             setLandmarks([]);
-            setPrediction("Recording...");
+            setPredictedLabel("Recording...");
         }
         prevRecordRef.current = record;
         if (!record && landmarks.length >= 1) {
@@ -137,17 +162,17 @@ export function Education() {
         })
         .catch(() => setErrMsg("Failed to load model."));
 
-        apiClient
-        .get("api/models/labels/?active=true")
-        .then((resp) => setAllSigns(resp.data))
-        .catch(() => setErrMsg("Failed to load labels."))
+        Promise.all([
+            apiClient.get("api/models/labels/?active=true"),
+            apiClient.get("api/users/stats")
+        ])
+        .then(([labelResp, statsResp]) => { 
+            setAllLabels(labelResp.data.labels)
+            setUserStats(statsResp.data)
 
-        apiClient
-        .get("api/users/stats")
-        .then((resp) => {
-            console.log(resp.data)
+            pickNextSign();
         })
-        .catch((err) => setErrMsg("Failed to load user stats."))
+        .catch(() => setErrMsg("Failed to load labels and user stats."))
     }, []);
 
     return (
@@ -163,7 +188,7 @@ export function Education() {
                     </>
                 ) : (
                     <>
-                        <h2 className="text-2xl text-center mb-4">Current Letter: {currentCard} </h2>
+                        <h2 className="text-2xl text-center mb-4">Current Letter: {targetLabel} </h2>
                             <button 
                                 className="px-15 py-3 text-base bg-green-900 text-white rounded-lg font-semibold transition-all duration-200 hover:bg-green-800 hover:-translate-y-0.5 cursor-pointer w-fit mx-auto block"
                                 onClick={showLetter}
@@ -173,7 +198,7 @@ export function Education() {
                         <div className="w-full flex flex-row items-center justify-center gap-12 flex-1 max-h-[80vh]">
                             {/* Flip Card */}
                             <SignFlipCard
-                                sign={currentCard}
+                                sign={targetLabel}
                                 revealImage={isHintActive}
                                 showWebcam={showWebcam}
                                 isLearning={isLearning}
@@ -191,8 +216,8 @@ export function Education() {
                                 {/* Prediction Panel */}
                                 {showWebcam && (
                                     <PredictionPanel
-                                        prediction={prediction}
-                                        currentCard={currentCard}
+                                        prediction={predictedLabel}
+                                        currentCard={targetLabel}
                                         isProcessing={isProcessing}
                                     />
                                 )}
