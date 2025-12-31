@@ -30,7 +30,7 @@ export function Education() {
         });
     }, []);
 
-    const pickNextSign = useCallback(() => {
+    const pickNextSign = () => {
         if(allLabels.length < 1) return;
 
         const weights = allLabels.map((label) => { 
@@ -55,7 +55,7 @@ export function Education() {
                 return setTargetLabel(allLabels[i].name);
             }
         }
-    }, [allLabels, userStats]);
+    }
 
     const makePredictionRequest = useCallback(async () => {
         if (isProcessing) {
