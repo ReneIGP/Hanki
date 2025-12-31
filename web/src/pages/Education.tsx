@@ -138,7 +138,7 @@ export function Education() {
         .catch(() => setErrMsg("Failed to load model."));
 
         apiClient
-        .get("api/models/labels/")
+        .get("api/models/labels/?active=true")
         .then((resp) => setAllSigns(resp.data))
         .catch(() => setErrMsg("Failed to load labels."))
 
