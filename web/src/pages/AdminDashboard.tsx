@@ -60,8 +60,8 @@ export function AdminDashboard() {
     setError(null);
 
     getModels()
-      .then((data) => {
-        console.log("Fetched models:", data);
+        .then((data) => {
+            console.log("Fetched models:", data);
 
         setModels(data);
         if (data.length > 0 && activeModelId == null) {
@@ -198,7 +198,7 @@ export function AdminDashboard() {
           setIsSidebarOpen(false);
         }}
         defaultValue="overview"
-        className="flex flex-col lg:flex-row h-full w-full"
+        className="flex flex-row h-full w-full"
       >
         <div
           className={`fixed lg:static inset-0 z-40 lg:z-auto transform transition-transform duration-300 ease-in-out lg:transform-none ${
