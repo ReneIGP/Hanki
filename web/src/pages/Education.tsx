@@ -77,7 +77,7 @@ export function Education() {
 
             setPredictedLabel(response.data.prediction);
 
-            if (response.data.prediction === targetLabel) {
+            if (response.data.prediction === targetLabel?.name) {
                 const nStats = await apiClient.get("api/users/stats")
                 setUserStats(nStats.data);
                 
