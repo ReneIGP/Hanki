@@ -44,8 +44,10 @@ export function Education() {
         const cumulativeWeights = [weights[0]];
 
         for(let i = 1; i < weights.length; i++) {
-            cumulativeWeights.push(weights[i - 1] +  weights[i]);
+            cumulativeWeights.push(cumulativeWeights[cumulativeWeights.length - 1] +  weights[i]);
         }
+
+        console.log(cumulativeWeights);
 
         const maxCumulativeWeight = cumulativeWeights[cumulativeWeights.length - 1];
         const randomNumber = maxCumulativeWeight * Math.random();
@@ -80,6 +82,7 @@ export function Education() {
             if (response.data.prediction === targetLabel) {
                 const nStats = await apiClient.get("api/users/stats")
                 setUserStats(nStats.data);
+                setPredictedLabel(null);
                 pickNextSign();
             }
         } catch (error: any) {
