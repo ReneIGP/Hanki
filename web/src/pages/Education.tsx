@@ -84,7 +84,7 @@ export function Education() {
                 setTimeout(() => {
                   setPredictedLabel(null);
                   pickNextSign();
-                }, 1000);
+                }, 2500);
             }
         } catch (error: any) {
             setErrMsg("Error getting prediction.");
