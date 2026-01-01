@@ -390,7 +390,6 @@ def uploadLabelImage(request, label_id):
     }, status=status.HTTP_200_OK)
 
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
 def getLabelById(request, label_id):
     try:
         label = Label.objects.filter(id=label_id).values("id", "name", "example_image").first()

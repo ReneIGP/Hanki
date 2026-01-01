@@ -1,9 +1,9 @@
 import type { Dispatch, SetStateAction } from "react";
 import { WebCam } from "./Webcam";
+import type { Label } from "@/pages/UserStats";
 
 interface SignFlipCardProps {
-  sign: string;
-  image?: string;
+  sign: Label | null;
   showWebcam: boolean;
   revealImage: boolean;
   isLearning: boolean;
@@ -13,7 +13,6 @@ interface SignFlipCardProps {
 
 export function SignFlipCard({
   sign,
-  image,
   showWebcam,
   revealImage,
   isLearning,
@@ -37,14 +36,14 @@ export function SignFlipCard({
           className="absolute w-full h-full border-2 border-green-400 rounded-xl flex flex-col items-center justify-center p-4"
           style={{ backfaceVisibility: "hidden" }}
         >
-          {revealImage && image ? (
+          {revealImage && sign ? (
             // Hint mode
             <>
               <p className="text-xl mb-2 text-gray-400">Hand Shape:</p>
               <div className="flex-1 w-full h-full relative pb-4">
                  <img 
-                    src={image} 
-                    alt={`Sign for ${sign}`} 
+                    src={sign.example_image} 
+                    alt={`Sign for ${sign.name}`} 
                     className="w-full h-full object-contain"
                  />
               </div>
@@ -52,10 +51,7 @@ export function SignFlipCard({
           ) : (
             // Default mode
             <div className="text-center">
-              <p className="text-xl mb-4 text-gray-400">Practice this sign:</p>
-              <h2 className="text-6xl font-bold uppercase text-green-400">
-                {sign}
-              </h2>
+              <p className="text-xl mb-4 text-gray-400">Loading sign...</p>
             </div>
           )}
         </div>

@@ -7,7 +7,7 @@ import { type LetterStat, type Label } from "./UserStats";
 
 export function Education() {
     const [allLabels, setAllLabels] = useState<Label[]>([]);
-    const [targetLabel, setTargetLabel] = useState<string>("");
+    const [targetLabel, setTargetLabel] = useState<Label | null>(null);
     const [predictedLabel, setPredictedLabel] = useState<string | null>(null);
     const [userStats, setUserStats] = useState<LetterStat[]>([]);
     const [landmarks, setLandmarks] = useState<number[][]>([]);
@@ -52,7 +52,7 @@ export function Education() {
 
         for (let i = 0; i < allLabels.length; i += 1) {
             if (cumulativeWeights[i] >= randomNumber) {
-                return setTargetLabel(allLabels[i].name);
+                return setTargetLabel(allLabels[i]);
             }
         }
     }
@@ -195,7 +195,7 @@ export function Education() {
                     </>
                 ) : (
                     <>
-                        <h2 className="text-2xl text-center mb-4">Current Letter: {targetLabel} </h2>
+                        <h2 className="text-2xl text-center mb-4">Current Letter: {targetLabel?.name || "_"}  </h2>
                             <button 
                                 className="px-15 py-3 text-base bg-green-900 text-white rounded-lg font-semibold transition-all duration-200 hover:bg-green-800 hover:-translate-y-0.5 cursor-pointer w-fit mx-auto block"
                                 onClick={showLetter}
@@ -224,7 +224,7 @@ export function Education() {
                                 {showWebcam && (
                                     <PredictionPanel
                                         prediction={predictedLabel}
-                                        currentCard={targetLabel}
+                                        currentCard={targetLabel?.name || ""}
                                         isProcessing={isProcessing}
                                         errMsg={errMsg}
                                     />
