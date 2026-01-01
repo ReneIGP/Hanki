@@ -57,7 +57,7 @@ export function Education() {
         }
     }
 
-    const makePredictionRequest = useCallback(async () => {
+    const makePredictionRequest = async () => {
         if (isProcessing) {
             return;
         }
@@ -87,7 +87,7 @@ export function Education() {
         } finally {
             setIsProcessing(false);
         }
-    }, [isProcessing, targetLabel, pickNextSign, landmarks]);
+    }
 
     const startLearning = () => {
         // reset all states to start over again
