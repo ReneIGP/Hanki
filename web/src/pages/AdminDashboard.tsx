@@ -15,6 +15,8 @@ import {
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Menu } from "lucide-react";
+import apiClient from "@/cfg/api";
+import { useNavigate } from "react-router-dom";
 
 type tabs =
   | "overview"
@@ -25,7 +27,7 @@ type tabs =
   | "labels";
 
 export function AdminDashboard() {
-  const isAdmin = true;
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<tabs>("overview");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -80,6 +82,15 @@ export function AdminDashboard() {
       .finally(() => setLoading(false));
   }, [activeModelId, refreshKey]); 
 
+  useEffect(() => {
+     apiClient
+        .get("/api/users/is_staff")
+        .then((resp) => {
+            if(!resp.data.is_staff) navigate("/");
+        })
+        .catch(() => navigate("/"));
+  }, [])
+
   const tableRows = useMemo(() => {
     return models.map((m) => ({
       id: m.id,
@@ -128,10 +139,6 @@ export function AdminDashboard() {
       alert(err?.message || "Failed to delete model");
     }
   };
-
-  if (!isAdmin) {
-    return <div className="p-8 text-red-600">Access Denied</div>;
-  }
 
   const activeModel = useMemo(() => {
     const found = models.find((m) => m.id === activeModelId);
