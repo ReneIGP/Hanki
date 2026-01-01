@@ -1,17 +1,20 @@
 interface PredictionPanelProps {
     prediction: string | null;
     currentCard: string;
+    errMsg: string | null;
     isProcessing: boolean;
 }
 
 export function PredictionPanel({
     prediction,
     currentCard,
-    isProcessing
+    isProcessing,
+    errMsg
 }: PredictionPanelProps) {
 
     const isCorrect = prediction && prediction === currentCard;
     const isIncorrect = prediction && prediction !== currentCard;
+    const isErr = !prediction && errMsg;
 
     return (
         <div className="p-6 border-2 border-green-400 rounded-xl min-w-[300px] text-center">
@@ -36,6 +39,11 @@ export function PredictionPanel({
             {isIncorrect && (
                 <p className="text-lg text-yellow-400 mt-3 font-semibold">
                     Incorrect! Adjust your form and try again!
+                </p>
+            )}
+            {isErr && (
+                <p className="text-lg text-red-400 mt-3 font-semibold">
+                    Error: {errMsg}
                 </p>
             )}
 

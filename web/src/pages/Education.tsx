@@ -47,8 +47,6 @@ export function Education() {
             cumulativeWeights.push(cumulativeWeights[cumulativeWeights.length - 1] +  weights[i]);
         }
 
-        console.log(cumulativeWeights);
-
         const maxCumulativeWeight = cumulativeWeights[cumulativeWeights.length - 1];
         const randomNumber = maxCumulativeWeight * Math.random();
 
@@ -82,8 +80,11 @@ export function Education() {
             if (response.data.prediction === targetLabel) {
                 const nStats = await apiClient.get("api/users/stats")
                 setUserStats(nStats.data);
-                setPredictedLabel(null);
-                pickNextSign();
+                
+                setTimeout(() => {
+                  setPredictedLabel(null);
+                  pickNextSign();
+                }, 1000);
             }
         } catch (error: any) {
             setErrMsg("Error getting prediction.");
@@ -224,6 +225,7 @@ export function Education() {
                                         prediction={predictedLabel}
                                         currentCard={targetLabel}
                                         isProcessing={isProcessing}
+                                        errMsg={errMsg}
                                     />
                                 )}
                             </div>
