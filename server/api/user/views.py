@@ -85,3 +85,10 @@ def getStats(request):
             stat['match_percentage'] = 0
 
     return Response(stats, status=status.HTTP_200_OK)
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def is_staff(request): 
+    return Response({
+        'is_staff': request.user.is_staff 
+    }, status=status.HTTP_200_OK)
