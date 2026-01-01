@@ -175,7 +175,8 @@ export function Education() {
         .then(([labelResp, statsResp]) => { 
             setAllLabels(labelResp.data.labels)
             setUserStats(statsResp.data)
-
+            setErrMsg(null);
+            
             pickNextSign();
         })
         .catch(() => setErrMsg("Failed to load labels and user stats."))
