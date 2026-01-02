@@ -41,11 +41,17 @@ export function SignFlipCard({
             <>
               <p className="text-xl mb-2 text-gray-400">Hand Shape:</p>
               <div className="flex-1 w-full h-full relative pb-4">
-                 <img 
-                    src={sign.example_image} 
-                    alt={`Sign for ${sign.name}`} 
+                {sign.example_image ? (
+                  <img
+                    src={sign.example_image}
+                    alt={`Sign for ${sign.name}`}
                     className="w-full h-full object-contain"
-                 />
+                  />
+                ) : (
+                  <div className="flex items-center justify-center h-full text-gray-400">
+                    No example image available.
+                  </div>
+                )}
               </div>
             </>
           ) : (
