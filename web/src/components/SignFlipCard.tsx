@@ -25,7 +25,7 @@ export function SignFlipCard({
   const flipToFront = isFlipping || revealImage || !showWebcam;
   return (
     <div
-      className="w-[min(700px,50vw)] h-[min(525px,60vh)] shrink-0"
+      className="w-[min(700px,50vw)] aspect-[696/525] shrink-0"
       style={{ perspective: "1000px" }}
     >
       <div
@@ -79,11 +79,13 @@ export function SignFlipCard({
             backfaceVisibility: "hidden",
           }}
         >
-          <WebCam
-            onLandmarksDetected={onLandmarksDetected}
-            setHandDetected={setHandDetected}
-            isActive={showWebcam && isLearning}
-          />
+          <div className="overflow-hidden rounded-lg">
+            <WebCam
+              onLandmarksDetected={onLandmarksDetected}
+              setHandDetected={setHandDetected}
+              isActive={showWebcam && isLearning}
+            />
+          </div>
         </div>
       </div>
     </div>
