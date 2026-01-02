@@ -108,7 +108,7 @@ export function Education() {
                 setTimeout(() => {
                     setPredictedLabel(null);
                     pickNextSign();
-                }, 4500);
+                }, 1500);
             } else {
                 // hsow negative feedback
                 const msg = negativeFeedback[Math.floor(Math.random() * negativeFeedback.length)];
