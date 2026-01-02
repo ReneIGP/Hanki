@@ -101,6 +101,7 @@ export function Education() {
                 // show positive feedback
                 const msg = positiveFeedback[Math.floor(Math.random() * positiveFeedback.length)];
                 setFeedbackMsg(msg);
+                setIsFlipping(true);
 
                 const nStats = await apiClient.get("api/users/stats")
                 setUserStats(nStats.data);
@@ -108,6 +109,7 @@ export function Education() {
                 setTimeout(() => {
                     setPredictedLabel(null);
                     pickNextSign();
+                    setIsFlipping(false);
                 }, 1500);
             } else {
                 // hsow negative feedback
@@ -126,6 +128,7 @@ export function Education() {
         pickNextSign();
         setIsLearning(true);
         setPredictedLabel(null);
+        setIsFlipping(false);
 
         setTimeout(() => {
             setShowWebcam(true);
@@ -149,7 +152,7 @@ export function Education() {
     // on spacebar press make the request
     useEffect(() => {
         const handleKeyPress = (event: any) => {
-            if (event.code === "Space" && isLearning && showWebcam && handDetected) {
+            if (event.code === "Space" && isLearning && showWebcam && handDetected && !isFlipping) {
                 // prevent accidental scroll
                 event.preventDefault();
                 setRecord((prev) => !prev);
@@ -158,7 +161,7 @@ export function Education() {
 
         window.addEventListener("keydown", handleKeyPress);
         return () => window.removeEventListener("keydown", handleKeyPress);
-    }, [isLearning, showWebcam, handDetected]);
+    }, [isLearning, showWebcam, handDetected, isFlipping]);
 
     const prevRecordRef = useRef(record);
 
