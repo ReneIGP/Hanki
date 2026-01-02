@@ -2,11 +2,9 @@ import type { Point } from '../types/point';
 
 export const SEQ_LEN = 30;
 export const NUM_LANDMARKS = 21;
-export const NUM_PAIRS = (NUM_LANDMARKS * (NUM_LANDMARKS - 1)) / 2; // 210 pairs
-export const FEATURES_PER_PAIR = 3; // dx, dy, dz
-export const FEATURES_PER_FRAME = NUM_PAIRS * FEATURES_PER_PAIR; // 630 features per frame
+export const FEATURES_PER_FRAME = NUM_LANDMARKS * 3 // 63 features per frame
 
-// Extract landmark vectors with pairwise distances (matching Python implementation)
+// Extract landmark vectors with wrist as base (matching Python implementation)
 export const extractLandmarkVectors = (landmarks: number[]): number[] => {
   if (landmarks.length !== 63) return [];
 
@@ -20,40 +18,31 @@ export const extractLandmarkVectors = (landmarks: number[]): number[] => {
     });
   }
 
-  // Calculate hand width (distance between landmarks 5 and 17)
-  const p1 = coords[5];
-  const p2 = coords[17];
-  const handWidth = Math.sqrt(
-    Math.pow(p2.x - p1.x, 2) +
-    Math.pow(p2.y - p1.y, 2) +
-    Math.pow(p2.z - p1.z, 2)
+  // Defining reference points
+  const wrist = coords[0];
+  const middleKnuckle = coords[9];
+  
+  const scale = Math.sqrt(
+    Math.pow(middleKnuckle.x - wrist.x, 2) +
+    Math.pow(middleKnuckle.y - wrist.y, 2) +
+    Math.pow(middleKnuckle.z - wrist.z, 2)
   );
 
   // Avoid division by zero
-  if (handWidth === 0) return [];
+  if (scale === 0) return [];
 
   const vectors: number[] = [];
 
-  // Calculate pairwise distances between all landmarks
+  // Center and normalize
   for (let i = 0; i < NUM_LANDMARKS; i++) {
-    const xi = coords[i].x;
-    const yi = coords[i].y;
-    const zi = coords[i].z;
+    const curr = coords[i];
 
-    for (let j = i + 1; j < NUM_LANDMARKS; j++) {
-      const xj = coords[j].x;
-      const yj = coords[j].y;
-      const zj = coords[j].z;
+    const dx = (curr.x - wrist.x) / scale;
+    const dy = (curr.y - wrist.y) / scale;
+    const dz = (curr.z - wrist.z) / scale;
 
-      // Calculate normalized differences
-      const dx = (xj - xi) / handWidth;
-      const dy = (yj - yi) / handWidth;
-      const dz = (zj - zi) / handWidth;
-
-      vectors.push(dx, dy, dz);
-    }
+    vectors.push(dx, dy, dz);
   }
-
   return vectors;
 };
 
