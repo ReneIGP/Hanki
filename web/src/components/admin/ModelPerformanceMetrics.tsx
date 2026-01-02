@@ -138,8 +138,10 @@ export default function ModelPerformanceMetrics({
     percent={percent(recall)}
     barColor="bg-rose-500"
   />
+</div>
 
-    <div className="lg:col-span-5">
+<div className="mt-4">
+  <div className="lg:col-span-5">
     <Card className="p-5 bg-gradient-to-br from-slate-50 to-white border shadow-sm h-full">
       <div className="mb-3">
         <div className="text-xs uppercase tracking-wide text-gray-500 font-semibold">
