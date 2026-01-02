@@ -54,11 +54,13 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
   }, [isRecording]);
 
   const handleStartStopRecording = () => {
-    if (!label.trim()) {
+    const normalizedLabel = label.trim().toLowerCase();
+    if (!normalizedLabel) {
       setMessage('Please enter a label before recording.');
       setMessageType('error');
       return;
     }
+    const exists = collectedData.some(d => d.label === normalizedLabel);
 
     if (!handDetected) {
       setMessage('No hand detected! Please show your hand to the camera.');
@@ -70,7 +72,12 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       setIsRecording(true);
       sequenceBufferRef.current = [];
       setFrameCount(0);
-      setMessage('Recording started. Make your sign and hold it!');
+
+      if (exists) {
+        setMessage(`Adding samples to existing category: "${normalizedLabel}"`);
+      } else {
+        setMessage('Recording started. Make your sign and hold it!');
+      }
       setMessageType('info');
     } else {
       setIsRecording(false);
@@ -102,7 +109,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       }
     }
   };
-
+  
   const handleSave = () => {
     const buffer = sequenceBufferRef.current;
 
@@ -112,8 +119,9 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
       return;
     }
 
+    const normalizedLabel = label.trim().toLowerCase();
     const data: CollectedData = {
-      label: label.trim(),
+      label: normalizedLabel,
       data: buffer,
       frameCount: buffer.length,
       timestamp: new Date().toISOString()
@@ -124,7 +132,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
     }
 
     setCollectedData(prev => [...prev, data]);
-    setMessage(`✓ Saved sequence for label: ${label}`);
+    setMessage(`Saved sequence for label: ${normalizedLabel}`); 
     setMessageType('success');
     setCollectedCount(prev => prev + 1);
     sequenceBufferRef.current = [];

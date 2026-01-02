@@ -1,5 +1,7 @@
 from django.db import models
 from django.contrib.auth import get_user_model
+from django.db.models.signals import m2m_changed, post_save, post_delete
+from django.dispatch import receiver
 # Get the currently active user model
 User = get_user_model()
 
@@ -23,6 +25,7 @@ class TrainedModel(models.Model):
         on_delete=models.SET_NULL,
         related_name='next_versions'
     )
+    active_labels = models.ManyToManyField('Label', related_name='models', blank=True)
 
 class UserPrediction(models.Model):
     model = models.ForeignKey(TrainedModel, on_delete=models.CASCADE)
@@ -35,3 +38,29 @@ class UserPrediction(models.Model):
         on_delete=models.CASCADE,
         related_name='predictions'
     )
+
+class Label(models.Model):
+    name = models.CharField(max_length=256, unique=True)
+    example_image = models.ImageField(upload_to='label_examples/', null=True, blank=True)
+
+@receiver(m2m_changed, sender=TrainedModel.active_labels.through)
+def delete_orphan_labels_on_m2m_change(sender, instance, action, reverse, model, pk_set, **kwargs):
+    if action in ["post_remove", "post_clear"]:
+        orphan_labels = Label.objects.filter(models=None)
+        for label in orphan_labels:
+            label.delete()
+
+@receiver(post_delete, sender=TrainedModel)
+def delete_orphan_labels_on_model_delete(sender, instance, **kwargs):
+    orphan_labels = Label.objects.filter(models=None)
+    for label in orphan_labels:
+        label.delete()
+
+# delete the file from /media/ when the label is deleted from the db
+@receiver(post_delete, sender=Label)
+def delete_label_image_file(sender, instance, **kwargs):
+    if instance.example_image and instance.example_image.name:
+        storage = instance.example_image.storage
+        name = instance.example_image.name
+        if storage.exists(name):
+            storage.delete(name)
