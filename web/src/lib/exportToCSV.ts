@@ -12,11 +12,9 @@ export const exportToCSV = (collectedData: CollectedData[]): void => {
   // Generate column names for each frame and each pair
   for (let frame = 0; frame < SEQ_LEN; frame++) {
     for (let i = 0; i < NUM_LANDMARKS; i++) {
-      for (let j = i + 1; j < NUM_LANDMARKS; j++) {
-        header.push(`frame${frame}_dx_${i}_${j}`);
-        header.push(`frame${frame}_dy_${i}_${j}`);
-        header.push(`frame${frame}_dz_${i}_${j}`);
-      }
+        header.push(`frame${frame}_dx_${i}`);
+        header.push(`frame${frame}_dy_${i}`);
+        header.push(`frame${frame}_dz_${i}`);
     }
   }
   

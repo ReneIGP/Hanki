@@ -81,15 +81,25 @@ def prep_data_for_model(coords):
         landmarks = []
         for i in range(0, len(frame), 3):
             landmarks.append((frame[i], frame[i+1], frame[i+2]))
-        p1, p2 = landmarks[5], landmarks[17]
-        hand_width = math.sqrt(sum((a - b) ** 2 for a, b in zip(p2, p1)))
-        vectors = []
+
+        # defining reference point for wrist and knuckle of middle finger
+        wrist_x, wrist_y, wrist_z = landmarks[0]
+        middle_x, middle_y, middle_z = landmarks[9]
+
+        # defining scale by calculating euclidean distance
+        scale = math.sqrt((middle_x - wrist_x)**2 + (middle_y - wrist_y)**2 + (middle_z - wrist_z)**2)
+        # check so that we dont accidentally divide by 0 if the detection fails
+        if scale == 0:
+            scale = 1.0
+
+        normalized_frame = []
         for i in range(21):
-            xi, yi, zi = landmarks[i]
-            for j in range(i + 1, 21):
-                xj, yj, zj = landmarks[j]
-                vectors.extend(
-                    [(xj - xi) / hand_width, (yj - yi) / hand_width, (zj - zi) / hand_width]
-                )
-        sequence.append(vectors)
+            ix, iy, iz = landmarks[i]
+
+            nx = (ix - wrist_x) / scale 
+            ny = (iy - wrist_y) / scale 
+            nz = (iz - wrist_z) / scale 
+
+            normalized_frame.extend([nx, ny, nz])
+        sequence.append(normalized_frame)
     return np.array(sequence)
