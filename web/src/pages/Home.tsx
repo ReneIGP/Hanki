@@ -18,8 +18,13 @@ export function Home() {
         <div>
             <h1>Welcome!</h1>
             <p>Please select one of the options above.</p>
+            <p></p>
             <nav>
-                {isStaff && <Link to="/admin">Go to Admin Dashboard</Link>}
+                {isStaff && (
+                    <Link to="/admin" className="underline">
+                        Go to Admin Dashboard
+                    </Link>
+                )}
             </nav>
         </div>
     );
