@@ -9,7 +9,12 @@ class PredictApiTests(APITransactionTestCase):
     reset_sequences = True
 
     def setUp(self):
-        self.user = User.objects.create_user(username='testuser', password='testpassword')
+        self.user = User.objects.create_user(
+            username='testuser',
+            password='testpassword',
+            is_staff=True,
+            is_superuser=True
+        )
         self.client.force_authenticate(user=self.user)
 
         base_path = os.path.dirname(__file__)

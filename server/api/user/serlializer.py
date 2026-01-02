@@ -11,12 +11,13 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = User
-        fields = ('username', 'email', 'password', 'first_name', 'last_name')
+        fields = ('username', 'email', 'password', 'first_name', 'last_name', 'is_staff')
         extra_kwargs = {
             'first_name': {'required': True},
             'last_name': {'required': True},
             'email': {'required': True},
-            'password': {'required': True}
+            'password': {'required': True},
+            'is_staff': {'required': True},
         }
         
     def validate_email(self, value):

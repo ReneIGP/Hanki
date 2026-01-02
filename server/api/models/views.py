@@ -59,6 +59,8 @@ def predictGesture(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def getAllModels(request):
+    if not request.user.is_staff:
+        return Response(status=status.HTTP_403_FORBIDDEN)
     try:
         models = TrainedModel.objects.all().values("id", "name", "is_active", "precision", "recall", "f1_score", "accuracy", "confusion_matrix", "previous_model")
     except Exception as e:
@@ -70,6 +72,9 @@ def getAllModels(request):
 @parser_classes([MultiPartParser])
 @permission_classes([IsAuthenticated])
 def trainNewModel(request):
+    if not request.user.is_staff:
+        return Response(status=status.HTTP_403_FORBIDDEN)
+
     csv_file = request.FILES.get("file")
 
     if not csv_file:
@@ -153,6 +158,9 @@ def trainNewModel(request):
 @parser_classes([MultiPartParser])
 @permission_classes([IsAuthenticated])
 def retrainModelById(request, model_id):
+    if not request.user.is_staff:
+        return Response(status=status.HTTP_403_FORBIDDEN)    
+
     try:
         existing_model = TrainedModel.objects.get(id=model_id)
     except TrainedModel.DoesNotExist:
@@ -256,6 +264,8 @@ def retrainModelById(request, model_id):
 @api_view(["PUT"])
 @permission_classes([IsAuthenticated])
 def selectModelById(request, model_id):
+    if not request.user.is_staff:
+        return Response(status=status.HTTP_403_FORBIDDEN)
     try:
         TrainedModel.objects.update(is_active=False)
         model = TrainedModel.objects.get(id=model_id)
@@ -278,6 +288,8 @@ def selectModelById(request, model_id):
 @api_view(["DELETE"])
 @permission_classes([IsAuthenticated])
 def deleteModelById(request, model_id):
+    if not request.user.is_staff:
+        return Response(status=status.HTTP_403_FORBIDDEN)
     try:
         model_to_delete = TrainedModel.objects.get(id=model_id)
         previous_model = model_to_delete.previous_model
@@ -294,6 +306,8 @@ def deleteModelById(request, model_id):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def getActiveModel(request):
+    if not request.user.is_staff:
+        return Response(status=status.HTTP_403_FORBIDDEN)
     active = TrainedModel.objects.filter(is_active=True).first()
     active_id = active.id if active else None
     return Response({"active_model_id": active_id}, status=status.HTTP_200_OK)
@@ -350,6 +364,8 @@ def getAllLabels(request):
 @parser_classes([MultiPartParser])
 @permission_classes([IsAuthenticated])
 def uploadLabelImage(request, label_id):
+    if not request.user.is_staff:
+        return Response(status=status.HTTP_403_FORBIDDEN)
     try:
         label = Label.objects.get(id=label_id)
     except Label.DoesNotExist:
@@ -390,6 +406,7 @@ def uploadLabelImage(request, label_id):
     }, status=status.HTTP_200_OK)
 
 @api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def getLabelById(request, label_id):
     try:
         label = Label.objects.filter(id=label_id).values("id", "name", "example_image").first()

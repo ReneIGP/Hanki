@@ -14,7 +14,7 @@ from api.models.views import (
     uploadLabelImage,
     getLabelById
 )
-from api.user.views import signup, getStats
+from api.user.views import signup, getStats, is_staff
 
 router = routers.DefaultRouter()
 #add class views
@@ -24,6 +24,7 @@ router.register(r'test', TestView, basename='test')
 urlpatterns = router.urls + [
     path('signup/', signup, name='signup'),
     path('users/stats/', getStats, name='user-stats'),
+    path('users/is_staff', is_staff, name='is_staff'),
     path('models/predict/', predictGesture, name='prediction'),
     path('models/train/', trainNewModel, name='train'),
     path('models/', getAllModels, name='get-all-models'),
