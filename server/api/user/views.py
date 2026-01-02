@@ -60,6 +60,9 @@ def profile(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def getStats(request): 
+    """
+    Returns user statistics from their saved predictions
+    """
     user = request.user
     predictions = user.predictions.annotate(
         match=Case(
@@ -89,6 +92,9 @@ def getStats(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def is_staff(request): 
+    """
+    Returns info if user is a staff member
+    """
     return Response({
         'is_staff': request.user.is_staff 
     }, status=status.HTTP_200_OK)

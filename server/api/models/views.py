@@ -134,12 +134,13 @@ def trainNewModel(request):
         new_model.csv_file.save(f"{timestamp}_initial_data.csv", ContentFile(file_content))
         new_model.save()
 
+        # validation testing
         base_path = os.path.dirname(__file__)
         validation_path = os.path.join(base_path, 'fixtures', 'validation')
 
         correct_cnt = 0
         total_cnt = 0
-
+        
         if os.path.exists(validation_path):
             for entry in os.scandir(validation_path):
                 if entry.is_file():
@@ -273,6 +274,7 @@ def retrainModelById(request, model_id):
         new_model.csv_file.save(f"{timestamp}_combined_data.csv", ContentFile(new_csv_content))
         new_model.save()
 
+        # validation testing 
         base_path = os.path.dirname(__file__)
         validation_path = os.path.join(base_path, 'fixtures', 'validation')
 
