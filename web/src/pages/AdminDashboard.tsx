@@ -6,6 +6,7 @@ import Retraining from "../components/admin/ReTrainingPanel";
 import DataCollection from "@/components/admin/DataCollect";
 import TrainingPanel from "../components/admin/TrainingPanel";
 import Labels from "@/components/admin/Labels";
+import ManualTesting from "@/components/admin/ManualTesting";
 import {
   getModels,
   type TrainedModel,
@@ -24,7 +25,8 @@ type tabs =
   | "training"
   | "retraining"
   | "data-collection"
-  | "labels";
+  | "labels"
+  | "manual-testing";
 
 export function AdminDashboard() {
   const navigate = useNavigate();
@@ -256,6 +258,12 @@ export function AdminDashboard() {
               >
                 Labels
               </TabsTrigger>
+              <TabsTrigger
+                className="w-full text-lg font-semibold data-[state=active]:bg-accent cursor-pointer"
+                value="manual-testing"
+              >
+                Manual Testing
+              </TabsTrigger>
             </TabsList>
           </div>
         </div>
@@ -370,6 +378,9 @@ export function AdminDashboard() {
           </TabsContent>
           <TabsContent value="labels">
               <Labels />
+          </TabsContent>
+          <TabsContent value="manual-testing">
+              <ManualTesting />
           </TabsContent>
         </div>
       </Tabs>
