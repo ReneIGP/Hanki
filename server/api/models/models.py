@@ -16,6 +16,7 @@ class TrainedModel(models.Model):
     recall = models.FloatField(null=True, blank=True)
     f1_score = models.FloatField(null=True, blank=True)
     accuracy = models.FloatField(null=True, blank=True)
+    validation_percentage = models.FloatField(null=True, blank=True)
     confusion_matrix = models.JSONField(null=True, blank=True)
     classification_report = models.JSONField(null=True, blank=True)
     previous_model = models.ForeignKey(

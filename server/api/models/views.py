@@ -15,6 +15,7 @@ import torch
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import precision_score, recall_score, f1_score, accuracy_score, confusion_matrix, classification_report
 import pickle
+import os
 
 def get_timestamp():
     return datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
@@ -133,6 +134,37 @@ def trainNewModel(request):
         new_model.csv_file.save(f"{timestamp}_initial_data.csv", ContentFile(file_content))
         new_model.save()
 
+        base_path = os.path.dirname(__file__)
+        validation_path = os.path.join(base_path, 'fixtures')
+
+        correct_cnt = 0
+        total_cnt = 0
+
+        for entry in os.scandir(validation_path):
+            if entry.is_file():
+                with open(entry.path, 'rb') as f:
+                    file_content = f.read().decode()
+                    df_validation = pd.read_csv(io.StringIO(file_content))
+
+                    X = df_validation.drop("label", axis=1).values
+                    y_true = df_validation["label"].values
+
+                    X = X.reshape(-1, 30, 630)
+                    X_tensor = torch.tensor(X, dtype=torch.float32)
+
+                    model.eval()
+                    with torch.no_grad():
+                        outputs = model(X_tensor)
+                        y_pred_indices = torch.argmax(outputs, dim=1).cpu().numpy()
+
+                    y_pred = label_encoder.inverse_transform(y_pred_indices)
+                    
+                    correct_cnt += np.sum(y_pred == y_true)
+                    total_cnt += len(y_true)
+
+        new_model.validation_percentage = correct_cnt / total_cnt
+        new_model.save()
+
         # update labels in the database
         label_names = df['label'].unique()
         for label_name in label_names:
@@ -150,6 +182,9 @@ def trainNewModel(request):
             "accuracy": accuracy,
             "confussion_matrix": conf_matrix,
             "classification_report": class_report,
+            "validation_total": total_cnt, 
+            "validation_correct": correct_cnt,
+            "validation_percentage": correct_cnt / total_cnt
         }, status=status.HTTP_201_CREATED)
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
