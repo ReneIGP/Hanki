@@ -140,27 +140,28 @@ def trainNewModel(request):
         correct_cnt = 0
         total_cnt = 0
 
-        for entry in os.scandir(validation_path):
-            if entry.is_file():
-                with open(entry.path, 'rb') as f:
-                    file_content = f.read().decode()
-                    df_validation = pd.read_csv(io.StringIO(file_content))
+        if os.path.exists(validation_path):
+            for entry in os.scandir(validation_path):
+                if entry.is_file():
+                    with open(entry.path, 'rb') as f:
+                        file_content = f.read().decode()
+                        df_validation = pd.read_csv(io.StringIO(file_content))
 
-                    X = df_validation.drop("label", axis=1).values
-                    y_true = df_validation["label"].values
+                        X = df_validation.drop("label", axis=1).values
+                        y_true = df_validation["label"].values
 
-                    X = X.reshape(-1, 30, 630)
-                    X_tensor = torch.tensor(X, dtype=torch.float32)
+                        X = X.reshape(-1, 30, 630)
+                        X_tensor = torch.tensor(X, dtype=torch.float32)
 
-                    model.eval()
-                    with torch.no_grad():
-                        outputs = model(X_tensor)
-                        y_pred_indices = torch.argmax(outputs, dim=1).cpu().numpy()
+                        model.eval()
+                        with torch.no_grad():
+                            outputs = model(X_tensor)
+                            y_pred_indices = torch.argmax(outputs, dim=1).cpu().numpy()
 
-                    y_pred = label_encoder.inverse_transform(y_pred_indices)
-                    
-                    correct_cnt += np.sum(y_pred == y_true)
-                    total_cnt += len(y_true)
+                        y_pred = label_encoder.inverse_transform(y_pred_indices)
+                        
+                        correct_cnt += np.sum(y_pred == y_true)
+                        total_cnt += len(y_true)
 
         if total_cnt > 0:
             new_model.validation_percentage = correct_cnt / total_cnt
@@ -278,27 +279,28 @@ def retrainModelById(request, model_id):
         correct_cnt = 0
         total_cnt = 0
 
-        for entry in os.scandir(validation_path):
-            if entry.is_file():
-                with open(entry.path, 'rb') as f:
-                    file_content = f.read().decode()
-                    df_validation = pd.read_csv(io.StringIO(file_content))
+        if os.path.exists(validation_path):
+            for entry in os.scandir(validation_path):
+                if entry.is_file():
+                    with open(entry.path, 'rb') as f:
+                        file_content = f.read().decode()
+                        df_validation = pd.read_csv(io.StringIO(file_content))
 
-                    X = df_validation.drop("label", axis=1).values
-                    y_true = df_validation["label"].values
+                        X = df_validation.drop("label", axis=1).values
+                        y_true = df_validation["label"].values
 
-                    X = X.reshape(-1, 30, 630)
-                    X_tensor = torch.tensor(X, dtype=torch.float32)
+                        X = X.reshape(-1, 30, 630)
+                        X_tensor = torch.tensor(X, dtype=torch.float32)
 
-                    model.eval()
-                    with torch.no_grad():
-                        outputs = model(X_tensor)
-                        y_pred_indices = torch.argmax(outputs, dim=1).cpu().numpy()
+                        model.eval()
+                        with torch.no_grad():
+                            outputs = model(X_tensor)
+                            y_pred_indices = torch.argmax(outputs, dim=1).cpu().numpy()
 
-                    y_pred = label_encoder.inverse_transform(y_pred_indices)
-                    
-                    correct_cnt += np.sum(y_pred == y_true)
-                    total_cnt += len(y_true)
+                        y_pred = label_encoder.inverse_transform(y_pred_indices)
+                        
+                        correct_cnt += np.sum(y_pred == y_true)
+                        total_cnt += len(y_true)
 
         if total_cnt > 0:
             new_model.validation_percentage = correct_cnt / total_cnt
