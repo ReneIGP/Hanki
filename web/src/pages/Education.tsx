@@ -240,7 +240,7 @@ export function Education() {
                             >
                                 Hint
                             </button>
-                        <div className="w-full flex flex-row items-center justify-center gap-12 flex-1 max-h-[80vh] relative">
+                        <div className="w-full flex flex-col md:flex-row items-center justify-center gap-12 flex-1 max-h-[80vh] relative">
                             {/* Flip Card */}
                             <div className="relative">
                                 {showWebcam && feedbackMsg && (
