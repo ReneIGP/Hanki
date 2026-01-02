@@ -19,8 +19,26 @@ export function Education() {
     const [isLearning, setIsLearning] = useState<boolean>(false);
     const [record, setRecord] = useState<boolean>(false);
     const [isProcessing, setIsProcessing] = useState<boolean>(false);
+    const [isFlipping, setIsFlipping] = useState<boolean>(false);
 
     const [errMsg, setErrMsg] = useState<string | null>(null);
+    const positiveFeedback = [
+        "Good job!",
+        "Well done!",
+        "Awesome!",
+        "Great work!",
+        "You nailed it!",
+        "Fantastic!"
+    ];
+    const negativeFeedback = [
+        "Try again!",
+        "Almost there!",
+        "Keep practicing!",
+        "Not quite, give it another shot!",
+        "Don't give up!"
+    ];
+
+    const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
 
     const handleLandmarksDetected = useCallback((landmarks: any) => {
         setLandmarks((prevLandmarks) => {
@@ -31,6 +49,8 @@ export function Education() {
     }, []);
 
     const pickNextSign = () => {
+        // clearn feedback when changing to a new sign
+        setFeedbackMsg(null);
         if(allLabels.length < 1) return;
 
         const weights = allLabels.map((label) => { 
@@ -78,13 +98,21 @@ export function Education() {
             setPredictedLabel(response.data.prediction);
 
             if (response.data.prediction === targetLabel?.name) {
+                // show positive feedback
+                const msg = positiveFeedback[Math.floor(Math.random() * positiveFeedback.length)];
+                setFeedbackMsg(msg);
+
                 const nStats = await apiClient.get("api/users/stats")
                 setUserStats(nStats.data);
-                
+
                 setTimeout(() => {
-                  setPredictedLabel(null);
-                  pickNextSign();
-                }, 2500);
+                    setPredictedLabel(null);
+                    pickNextSign();
+                }, 4500);
+            } else {
+                // hsow negative feedback
+                const msg = negativeFeedback[Math.floor(Math.random() * negativeFeedback.length)];
+                setFeedbackMsg(msg);
             }
         } catch (error: any) {
             setErrMsg("Error getting prediction.");
@@ -182,6 +210,16 @@ export function Education() {
         .catch(() => setErrMsg("Failed to load labels and user stats."))
     }, []);
 
+    useEffect(() => {
+        if (!isLearning || !targetLabel) return;
+        setIsFlipping(true);
+        setShowWebcam(false);
+        setTimeout(() => {
+            setIsFlipping(false);
+            setShowWebcam(true);
+        }, 2000);
+    }, [targetLabel]);
+
     return (
         <div className="min-h-screen h-screen font-sans flex flex-col">
             <div className="max-w-[1400px] w-full mx-auto flex flex-col h-full">
@@ -202,16 +240,24 @@ export function Education() {
                             >
                                 Hint
                             </button>
-                        <div className="w-full flex flex-row items-center justify-center gap-12 flex-1 max-h-[80vh]">
+                        <div className="w-full flex flex-row items-center justify-center gap-12 flex-1 max-h-[80vh] relative">
                             {/* Flip Card */}
-                            <SignFlipCard
-                                sign={targetLabel}
-                                revealImage={isHintActive}
-                                showWebcam={showWebcam}
-                                isLearning={isLearning}
-                                onLandmarksDetected={handleLandmarksDetected}
-                                setHandDetected={setHandDetected}
-                            />
+                            <div className="relative">
+                                {showWebcam && feedbackMsg && (
+                                    <div className="absolute left-1/2 top-2 -translate-x-1/2 px-6 py-3 bg-white rounded-xl shadow-lg text-xl font-bold text-center pointer-events-none animate-fade-in-up z-20">
+                                        {feedbackMsg}
+                                    </div>
+                                )}
+                                <SignFlipCard
+                                    sign={targetLabel}
+                                    revealImage={isHintActive}
+                                    showWebcam={showWebcam}
+                                    isLearning={isLearning}
+                                    onLandmarksDetected={handleLandmarksDetected}
+                                    setHandDetected={setHandDetected}
+                                    isFlipping={isFlipping}
+                                />
+                            </div>
 
                             {/* Prediction Panel + Controls */}
                             <div className="flex flex-col gap-5 items-center">
@@ -220,7 +266,6 @@ export function Education() {
                                         {handDetected ? '✓ Hand Detected' : '✗ No Hand Detected'} 
                                     </div>
                                 )}
-                                {/* Prediction Panel */}
                                 {showWebcam && (
                                     <PredictionPanel
                                         prediction={predictedLabel}
