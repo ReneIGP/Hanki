@@ -275,11 +275,14 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
 
         {/* Right column: Webcam + detailed instructions */}
         <div className="md:col-span-2 flex flex-col gap-4">
-          <div className="flex-1 bg-gray-50 rounded p-2 flex items-center justify-center flex-col">
-            <WebCam 
-            onLandmarksDetected={handleLandmarksDetected} 
-            setHandDetected={setHandDetected}
-            isActive={true} />
+          <div className="bg-gray-50 rounded p-2 flex items-center justify-center w-full">
+            <div className="overflow-hidden rounded-lg">
+              <WebCam
+                onLandmarksDetected={handleLandmarksDetected}
+                setHandDetected={setHandDetected}
+                isActive={true}
+              />
+            </div>
           </div>
         </div>
       </div>
