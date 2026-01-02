@@ -425,3 +425,54 @@ def getLabelById(request, label_id):
         return Response(label, status=status.HTTP_200_OK)
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(["POST"])
+@parser_classes([MultiPartParser])
+@permission_classes([IsAuthenticated])
+def evaluateModelOnCSV(request):
+    csv_file = request.FILES.get("file")
+    if not csv_file:
+        return Response({"error": "No CSV file uploaded."}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        file_content = csv_file.read().decode()
+        df = pd.read_csv(io.StringIO(file_content))
+
+        if "label" not in df.columns:
+            return Response({"error": "CSV must contain 'label' column"}, status=status.HTTP_400_BAD_REQUEST)
+
+        model, encoder = load_latest_model_and_encoder()
+        label_encoder = encoder['label_encoder']
+
+        X = df.drop("label", axis=1).values
+        y_true = df["label"].values
+
+        X = X.reshape(-1, 30, 630)
+        X_tensor = torch.tensor(X, dtype=torch.float32)
+
+        model.eval()
+        with torch.no_grad():
+            outputs = model(X_tensor)
+            y_pred_indices = torch.argmax(outputs, dim=1).cpu().numpy()
+
+        y_pred = label_encoder.inverse_transform(y_pred_indices)
+
+        precision = precision_score(y_true=y_true, y_pred=y_pred, average="weighted", zero_division=0)
+        recall = recall_score(y_true=y_true, y_pred=y_pred, average="weighted", zero_division=0)
+        f1 = f1_score(y_true=y_true, y_pred=y_pred, average="weighted", zero_division=0)
+        accuracy = accuracy_score(y_true=y_true, y_pred=y_pred)
+        conf_matrix = confusion_matrix(y_true=y_true, y_pred=y_pred).tolist()
+        class_report = classification_report(y_true=y_true, y_pred=y_pred, output_dict=True)
+        labels = label_encoder.classes_.tolist()
+
+        return Response({
+            "precision": precision,
+            "recall": recall,
+            "f1_score": f1,
+            "accuracy": accuracy,
+            "confusion_matrix": conf_matrix,
+            "classification_report": class_report,
+            "labels": labels,
+        }, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
