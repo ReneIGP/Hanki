@@ -29,29 +29,27 @@ export default function ModelPerformanceMetrics({
       return <div className="text-xs text-gray-500">No confusion matrix available</div>;
     }
 
-    const size = confusionMatrix.length;
-
-    if (size > 6) {
-      const total = confusionMatrix.flat().reduce((a, b) => a + b, 0);
-      const correct = confusionMatrix.reduce(
-        (acc, row, i) => acc + (row[i] ?? 0),
-        0
-      );
-      const acc = total > 0 ? correct / total : 0;
-
-      return (
-        <div className="text-xs text-gray-600">
-          {size} classes • {correct}/{total} correct • {formatter.format(acc)}
-        </div>
-      );
-    }
+    const labels = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
     return (
       <div className="overflow-x-auto">
         <table className="table-auto border-collapse text-xs">
+          <thead>
+            <tr>
+              <th className="px-2 py-1 border text-center font-semibold"></th>
+              {labels.map(label => (
+                <th key={label} className="px-2 py-1 border text-center font-semibold">
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
           <tbody>
             {confusionMatrix.map((row, i) => (
               <tr key={i}>
+                <td className="px-2 py-1 border text-center font-semibold bg-gray-50">
+                  {labels[i]}
+                </td>
                 {row.map((val, j) => (
                   <td
                     key={`${i}-${j}`}
@@ -81,7 +79,7 @@ export default function ModelPerformanceMetrics({
       </p>
 
      
-<div className="grid grid-cols-1 lg:grid-cols-13 gap-4 mb-4">
+<div className="grid grid-cols-1 lg:grid-cols-13 gap-2 mb-4">
   
   <div className="lg:col-span-5">
     <Card className="p-5 bg-gradient-to-br from-slate-50 to-white border shadow-sm h-full">
@@ -89,20 +87,13 @@ export default function ModelPerformanceMetrics({
         <div className="text-xs uppercase tracking-wide text-gray-500 font-semibold">
           Active Model
         </div>
-        <div className="text-lg font-semibold break-all">
+        <div className="text-lg font-semibold break-all p-5">
           {activeModelName ?? "—"}
         </div>
         <div className="text-xs text-gray-500 mt-1">
           ID: {activeModelId ?? "—"}
           {previousModelId ? ` • Prev: ${previousModelId}` : ""}
         </div>
-      </div>
-
-      <div className="pt-3 border-t">
-        <div className="text-xs font-semibold text-gray-600 mb-1">
-          Confusion Matrix
-        </div>
-        {renderConfusionMatrix()}
       </div>
     </Card>
   </div>
@@ -126,7 +117,7 @@ export default function ModelPerformanceMetrics({
   </div>
 </div>
 
-<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+<div className="grid grid-cols-1 md:grid-cols-3 gap-2">
   <Card className="p-5 bg-white border shadow-sm">
     <div className="text-xs uppercase tracking-wide text-gray-500 font-semibold">
       Total Models Available
@@ -147,6 +138,19 @@ export default function ModelPerformanceMetrics({
     percent={percent(recall)}
     barColor="bg-rose-500"
   />
+
+    <div className="lg:col-span-5">
+    <Card className="p-5 bg-gradient-to-br from-slate-50 to-white border shadow-sm h-full">
+      <div className="mb-3">
+        <div className="text-xs uppercase tracking-wide text-gray-500 font-semibold">
+          Confusion Matrix
+        </div>
+      </div>
+      <div className="pt-3 border-t">
+        {renderConfusionMatrix()}
+      </div>
+    </Card>
+  </div>
 </div>
 
     </section>
