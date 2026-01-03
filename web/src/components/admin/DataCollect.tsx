@@ -155,6 +155,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
     setIsRecording(false);
     setMessage('');
     setCollectedCount(0);
+    setCollectedData([]);
     setShowDiscardPrompt(false);
   };
 
@@ -275,8 +276,14 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
 
         {/* Right column: Webcam + detailed instructions */}
         <div className="md:col-span-2 flex flex-col gap-4">
-          <div className="flex-1 bg-gray-50 rounded p-2 flex items-center justify-center">
-            <WebCam onLandmarksDetected={handleLandmarksDetected} isActive={true} />
+          <div className="bg-gray-50 rounded p-2 flex items-center justify-center w-full">
+            <div className="overflow-hidden rounded-lg">
+              <WebCam
+                onLandmarksDetected={handleLandmarksDetected}
+                setHandDetected={setHandDetected}
+                isActive={true}
+              />
+            </div>
           </div>
         </div>
       </div>

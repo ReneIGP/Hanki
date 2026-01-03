@@ -99,7 +99,7 @@ def trainNewModel(request):
         model_bytes, encoder_bytes, model = train_model_from_dataframe(train_df, epochs=epochs)
 
         x_test = test_df.drop("label", axis=1).values
-        x_test = x_test.reshape(-1, 30, 630)
+        x_test = x_test.reshape(-1, 30, 63)
         x_test_tensor = torch.tensor(x_test, dtype=torch.float32)
         y_test = test_df["label"].values
         model.eval()
@@ -238,7 +238,7 @@ def retrainModelById(request, model_id):
         model_bytes, encoder_bytes, model = train_model_from_dataframe(train_df, epochs=epochs)
 
         x_test = test_df.drop("label", axis=1).values
-        x_test = x_test.reshape(-1, 30, 630)
+        x_test = x_test.reshape(-1, 30, 63)
         x_test_tensor = torch.tensor(x_test, dtype=torch.float32)
         y_test = test_df["label"].values
         model.eval()
@@ -520,7 +520,7 @@ def evaluateModelOnCSV(request):
         X = df.drop("label", axis=1).values
         y_true = df["label"].values
 
-        X = X.reshape(-1, 30, 630)
+        X = X.reshape(-1, 30, 63)
         X_tensor = torch.tensor(X, dtype=torch.float32)
 
         model.eval()
@@ -548,4 +548,5 @@ def evaluateModelOnCSV(request):
             "labels": labels,
         }, status=status.HTTP_200_OK)
     except Exception as e:
-        return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"error": f"{str(e)}, the input dataset must be 30 x 63"}, status=status.HTTP_400_BAD_REQUEST)
+
