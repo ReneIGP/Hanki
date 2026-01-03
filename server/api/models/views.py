@@ -154,8 +154,6 @@ def trainNewModel(request):
             "accuracy": accuracy,
             "confussion_matrix": conf_matrix,
             "classification_report": class_report,
-            "validation_total": total_cnt, 
-            "validation_correct": correct_cnt,
             "validation_percentage": new_model.validation_percentage
         }, status=status.HTTP_201_CREATED)
     except Exception as e:
