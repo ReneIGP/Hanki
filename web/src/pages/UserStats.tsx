@@ -48,12 +48,12 @@ export function UserStats() {
                         return (
                             <Card
                                 className={cn(
-                                    "w-30 h-30 text-gray-800 gap-0 border-2",
+                                    "w-35 h-35 text-gray-800 gap-0 border-2",
                                     getColor(data?.match_percentage || 0)
                                 )}
                                 key={label.id}
                             >
-                                <p className="text-xl font-bold">{label.name}</p>
+                                <p className="text-xl font-bold truncate p-1">{label.name}</p>
                                 <p>{data ? `${data.matched_count}/${data.total_count}` : "0/0"}</p>
                                 <p>
                                     {data
