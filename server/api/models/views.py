@@ -135,7 +135,7 @@ def trainNewModel(request):
         new_model.save()
 
         #run evaluation
-        evaluateModel()  
+        evaluateModel(model, label_encoder, new_model)  
 
         # update labels in the database
         label_names = df['label'].unique()
@@ -244,7 +244,7 @@ def retrainModelById(request, model_id):
         new_model.save()
 
         #run evaluation
-        evaluateModel()        
+        evaluateModel(model, label_encoder, new_model)        
 
         # update labels in hte database
         label_names = df_combined['label'].unique()
