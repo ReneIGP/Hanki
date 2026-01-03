@@ -269,14 +269,14 @@ export function Education() {
                                         {handDetected ? '✓ Hand Detected' : '✗ No Hand Detected'} 
                                     </div>
                                 )}
-                                {showWebcam && (
+                                {
                                     <PredictionPanel
                                         prediction={predictedLabel}
                                         currentCard={targetLabel?.name || ""}
                                         isProcessing={isProcessing}
                                         errMsg={errMsg}
                                     />
-                                )}
+                                }
                             </div>
                         </div>
                     </>
