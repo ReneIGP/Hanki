@@ -173,7 +173,7 @@ export default function ManualTesting() {
     };
 
     return (
-        <div className="p-4 min-h-screen flex items-center justify-center">
+        <div className="p-4 min-h-screen flex justify-center">
             <div className="w-full bg-white rounded-2xl shadow-xl p-8 flex flex-col items-center">
                 <h2 className="text-3xl font-extrabold mb-6 text-center">Manual CSV Upload</h2>
                 <form
