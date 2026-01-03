@@ -12,6 +12,7 @@ export default function ModelPerformanceMetrics({
   activeModelId = null,
   previousModelId = null,
   confusionMatrix = [],
+  labels = []
 }: MainProps) {
   const formatter = new Intl.NumberFormat("en-US", {
     style: "percent",
@@ -24,50 +25,59 @@ export default function ModelPerformanceMetrics({
     return Math.max(0, Math.min(100, Math.round(v * 100)));
   };
 
-  const renderConfusionMatrix = () => {
-    if (!confusionMatrix || confusionMatrix.length === 0) {
-      return <div className="text-xs text-gray-500">No confusion matrix available</div>;
-    }
+  function renderConfusionMatrix({ matrix, labels }: { matrix: number[][]; labels?: string[] }) {
 
-    const labels = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    const flat = matrix.flat();
+    const max = Math.max(...flat, 1);
 
     return (
-      <div className="overflow-x-auto">
-        <table className="table-auto border-collapse text-xs">
-          <thead>
-            <tr>
-              <th className="px-2 py-1 border text-center font-semibold"></th>
-              {labels.map(label => (
-                <th key={label} className="px-2 py-1 border text-center font-semibold">
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {confusionMatrix.map((row, i) => (
-              <tr key={i}>
-                <td className="px-2 py-1 border text-center font-semibold bg-gray-50">
-                  {labels[i]}
-                </td>
-                {row.map((val, j) => (
-                  <td
-                    key={`${i}-${j}`}
-                    className={`px-2 py-1 border text-center ${
-                      i === j
-                        ? "bg-emerald-50 font-semibold text-emerald-700"
-                        : "bg-white"
-                    }`}
-                    style={{ minWidth: 36 }}
-                  >
-                    {val}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+        <div className="overflow-x-auto mt-2">
+            <table className="border border-gray-300 rounded w-full text-xs">
+                <thead>
+                    <tr>
+                        <th className="border border-gray-300 px-2 py-1 bg-gray-50"></th>
+                        {(labels ?? matrix[0].map((_, j) => j)).map((label, j) => (
+                            <th key={j} className="border border-gray-300 px-2 py-1 bg-gray-50">
+                                Pred {label}
+                            </th>
+                        ))}
+                    </tr>
+                </thead>
+                <tbody>
+                    {matrix.map((row, i) => (
+                        <tr key={i}>
+                            <th className="border border-gray-300 px-2 py-1 bg-gray-50 font-normal">
+                                {labels ? `Actual ${labels[i]}` : `Actual ${i}`}
+                            </th>
+                            {row.map((cell, j) => {
+                                let bgColor = "#fff";
+                                let color = "#166534";
+                                let fontWeight: "bold" | "normal" = "normal";
+                                if (cell > 0) {
+                                    const percent = cell / max;
+                                    bgColor = `rgba(34,197,94,${0.15 + 0.65 * percent})`;
+                                    color = percent > 0.5 ? "#fff" : "#166534";
+                                    fontWeight = percent > 0.5 ? "bold" : "normal";
+                                }
+                                return (
+                                    <td
+                                        key={j}
+                                        className="border border-gray-300 px-2 py-1 text-center transition-colors"
+                                        style={{
+                                            backgroundColor: bgColor,
+                                            color,
+                                            fontWeight,
+                                        }}
+                                    >
+                                        {cell}
+                                    </td>
+                                );
+                            })}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
     );
   };
 
@@ -149,7 +159,7 @@ export default function ModelPerformanceMetrics({
         </div>
       </div>
       <div className="pt-3 border-t">
-        {renderConfusionMatrix()}
+        {renderConfusionMatrix({ matrix: confusionMatrix, labels: labels })}
       </div>
     </Card>
   </div>
