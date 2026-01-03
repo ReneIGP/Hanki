@@ -155,6 +155,7 @@ export default function DataCollection({ onDataCollected }: DataCollectionProps)
     setIsRecording(false);
     setMessage('');
     setCollectedCount(0);
+    setCollectedData([]);
     setShowDiscardPrompt(false);
   };
 
