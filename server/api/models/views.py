@@ -447,7 +447,7 @@ def evaluateModelOnCSV(request):
         X = df.drop("label", axis=1).values
         y_true = df["label"].values
 
-        X = X.reshape(-1, 30, 630)
+        X = X.reshape(-1, 30, 63)
         X_tensor = torch.tensor(X, dtype=torch.float32)
 
         model.eval()
@@ -475,4 +475,5 @@ def evaluateModelOnCSV(request):
             "labels": labels,
         }, status=status.HTTP_200_OK)
     except Exception as e:
-        return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"error": f"{str(e)}, the input dataset must be 30 x 63"}, status=status.HTTP_400_BAD_REQUEST)
+
