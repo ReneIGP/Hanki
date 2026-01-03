@@ -37,6 +37,7 @@ export function AdminDashboard() {
   const [activeModelId, setActiveModelId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [labels, setLabels] = useState<string[]>([]);
 
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [selectedModelId, setSelectedModelId] = useState<number | null>(null);
@@ -92,6 +93,14 @@ export function AdminDashboard() {
         })
         .catch(() => navigate("/"));
   }, [])
+
+  useEffect(() => {
+    apiClient.get("api/models/labels/?active=true")
+      .then((resp) => {
+        setLabels(resp.data.labels.map((l: any) => l.name));
+      })
+      .catch(() => setLabels([]));
+  }, [activeModelId]);
 
   const tableRows = useMemo(() => {
     return models.map((m) => ({
@@ -281,6 +290,7 @@ export function AdminDashboard() {
                 activeModelId={activeModel.id}
                 previousModelId={(activeModel as any).previous_model ?? (activeModel as any).previous_model_id ?? null}
                 confusionMatrix={(activeModel as any).confusion_matrix ?? []}
+                labels={labels}
               />
             </div>
           </TabsContent>

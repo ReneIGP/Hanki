@@ -8,4 +8,5 @@ export type MainProps = {
   activeModelId?: number | null;
   previousModelId?: number | null;
   confusionMatrix?: number[][];
+  labels?: string[];
 }
