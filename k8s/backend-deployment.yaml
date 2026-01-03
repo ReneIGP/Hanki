@@ -47,11 +47,6 @@ spec:
               python manage.py migrate
               python manage.py create_default_user
               daphne -b 0.0.0.0 -p 8000 dit826.asgi:application
-          resources:
-            requests:
-              memory: "16Gi"
-            limits:
-              memory: "16Gi"
       volumes:
         - name: sqlite-storage
           persistentVolumeClaim:
