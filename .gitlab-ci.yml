@@ -3,6 +3,8 @@ image: docker:24.0.5
 variables:
   DOCKER_HOST: tcp://docker:2375
   DOCKER_TLS_CERTDIR: ""
+  BACKEND_IMAGE: $CI_REGISTRY_IMAGE/backend:latest
+  FRONTEND_IMAGE: $CI_REGISTRY_IMAGE/frontend:latest
   DO_BACKEND_IMAGE: $DO_REGISTRY/backend:latest
   DO_FRONTEND_IMAGE: $DO_REGISTRY/frontend:latest
 
@@ -17,7 +19,7 @@ stages:
 # Display information before we start the build.
 before_script:
   - docker info
-  - docker login -u $DO_ACCESS_TOKEN --password-stdin registry.digitalocean.com
+  - echo "$DO_ACCESS_TOKEN" | docker login -u "$DO_ACCESS_TOKEN" --password-stdin registry.digitalocean.com
 
 build-frontend:
   tags:
