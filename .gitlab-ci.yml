@@ -101,10 +101,8 @@ cloud-deploy:
     - docker-build
   stage: deploy
   needs:
-    - job: build-frontend
-      artifacts: false
-    - job: test-backend
-      artifacts: false
+    - build-frontend
+    - test-backend
   script:
     # log in to do container registry
     - echo "$DO_ACCESS_TOKEN" | docker login -u "$DO_ACCESS_TOKEN" --password-stdin registry.digitalocean.com
