@@ -104,17 +104,17 @@ cloud-deploy:
     # log in to do container registry
     - echo "$DO_ACCESS_TOKEN" | docker login -u "$DO_ACCESS_TOKEN" --password-stdin registry.digitalocean.com
 
-    # retag and push backend
-    - echo "Pushing Backend to DigitalOcean..."
-    - docker pull $BACKEND_IMAGE
-    - docker tag $BACKEND_IMAGE $DO_BACKEND_IMAGE
-    - docker push $DO_BACKEND_IMAGE
-    
     # retag and push frontend
     - echo "Pushing Frontend to DigitalOcean..."
     - docker pull $FRONTEND_IMAGE
     - docker tag $FRONTEND_IMAGE $DO_FRONTEND_IMAGE
     - docker push $DO_FRONTEND_IMAGE
+
+    # retag and push backend
+    - echo "Pushing Backend to DigitalOcean..."
+    - docker pull $BACKEND_IMAGE
+    - docker tag $BACKEND_IMAGE $DO_BACKEND_IMAGE
+    - docker push $DO_BACKEND_IMAGE
   rules:
     # Only RUN when pushing to main
     - when: manual
