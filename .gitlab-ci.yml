@@ -100,11 +100,6 @@ cloud-deploy:
   tags:
     - docker-build
   stage: deploy
-  needs:
-    - job: test-backend
-      optional: true
-    - job: build-frontend
-      optional: true
   script:
     # log in to do container registry
     - echo "$DO_ACCESS_TOKEN" | docker login -u "$DO_ACCESS_TOKEN" --password-stdin registry.digitalocean.com
@@ -122,4 +117,4 @@ cloud-deploy:
     - docker push $DO_FRONTEND_IMAGE
   rules:
     # Only RUN when pushing to main
-    - if: $CI_COMMIT_BRANCH == "main"
+    - when: manual
