@@ -120,6 +120,6 @@ cloud-deploy:
     - docker pull $FRONTEND_IMAGE
     - docker tag $FRONTEND_IMAGE $DO_FRONTEND_IMAGE
     - docker push $DO_FRONTEND_IMAGE
-  # rules:
-  #   # Only RUN when pushing to main
-  #   - if: $CI_COMMIT_BRANCH == "main"
+  rules:
+    # Only RUN when pushing to main
+    - if: $CI_COMMIT_BRANCH == "main"
