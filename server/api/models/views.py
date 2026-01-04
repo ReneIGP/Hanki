@@ -81,8 +81,13 @@ def trainNewModel(request):
         return Response({"error": "No CSV file uploaded."}, status=status.HTTP_400_BAD_REQUEST)
 
     try:
+        # chunking so that it runs on our google cloud
+        chunk_size = 1000
         file_content = csv_file.read().decode()
-        df = pd.read_csv(io.StringIO(file_content))
+        chunks = []
+        for chunk in pd.read_csv(io.StringIO(file_content), chunksize=chunk_size):
+            chunks.append(chunk)
+        df = pd.concat(chunks, ignore_index=True)
 
         if "label" not in df.columns:
             return Response({"error": "CSV must contain 'label' column"}, status=status.HTTP_400_BAD_REQUEST)
@@ -173,12 +178,22 @@ def retrainModelById(request, model_id):
         return Response({"error": "Missing CSV file."}, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        df_new = pd.read_csv(io.StringIO(new_csv_file.read().decode("utf-8")))
+        # chunking so it runs on our google cloud
+        chunk_size = 1000
+        new_file_content = new_csv_file.read().decode("utf-8")
+        new_chunks = []
+        for chunk in pd.read_csv(io.StringIO(new_file_content), chunksize=chunk_size):
+            new_chunks.append(chunk)
+        df_new = pd.concat(new_chunks, ignore_index=True)
+
         if existing_model.csv_file:
             try:
                 with existing_model.csv_file.open("rb") as f:
                     old_content = f.read().decode("utf-8")
-                    df_old = pd.read_csv(io.StringIO(old_content))
+                    old_chunks = []
+                    for chunk in pd.read_csv(io.StringIO(old_content), chunksize=chunk_size):
+                        old_chunks.append(chunk)
+                    df_old = pd.concat(old_chunks, ignore_index=True)
                 df_combined = pd.concat([df_old, df_new], ignore_index=True)
             except Exception as e:
                 print(f"Exception thrown in retrainModelById: {str(e)}")
