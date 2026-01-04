@@ -10,7 +10,7 @@ variables:
 
 services:
   - name: docker:24.0.5-dind
-    command: ["--experimental"]
+    command: ["--experimental", "--mtu=1300"]
 
 stages:
   - build
