@@ -29,6 +29,8 @@ build-frontend:
   script:
     - echo "Building frontend"
     - cd web
+    # Needed for the deployment
+    - echo "VITE_API_BASE_URL=https://app-63h9g.ondigitalocean.app/backend" > .env
     - docker pull $FRONTEND_IMAGE || true
     - docker build --cache-from $FRONTEND_IMAGE -t $FRONTEND_IMAGE .
     - docker push $FRONTEND_IMAGE
