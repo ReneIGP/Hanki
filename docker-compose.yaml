@@ -28,7 +28,4 @@ services:
       - /client/node_modules
     depends_on:
       - backend
-
-networks:
-  team7-network:
-    driver: bridge
+      
