@@ -16,22 +16,30 @@ from pathlib import Path
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = 'django-insecure-nu0$6g!uszlxy#26+8_-84b*!oo$--i^*1nx@t9nd+qjbz85za'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get("DEBUG", "True") == "True"
 
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "*").split(",")
+
+# DigitalOcean terminates SSL at the load balancer. 
+# This tells Django to trust the X-Forwarded-Proto header 
+# and treat the request as secure (HTTPS).
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 local_cors = [
     'http://localhost:5173',
     'http://127.0.0.1:5173'
 ]
+
 # checks if env variable exists for cloud deployment
 cloud_cors_env = os.environ.get("CORS_ALLOWED_ORIGINS")
 if cloud_cors_env:
