@@ -327,8 +327,6 @@ def deleteModelById(request, model_id):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def getActiveModel(request):
-    if not request.user.is_staff:
-        return Response(status=status.HTTP_403_FORBIDDEN)
     active = TrainedModel.objects.filter(is_active=True).first()
     active_id = active.id if active else None
     return Response({"active_model_id": active_id}, status=status.HTTP_200_OK)
