@@ -103,7 +103,7 @@ export function Education() {
                 setFeedbackMsg(msg);
                 setIsFlipping(true);
 
-                const nStats = await apiClient.get("api/users/stats")
+                const nStats = await apiClient.get("api/users/stats/")
                 setUserStats(nStats.data);
 
                 setTimeout(() => {
