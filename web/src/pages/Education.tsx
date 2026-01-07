@@ -75,9 +75,12 @@ export function Education() {
                 target: targetLabel
             });
 
-            setPredictedLabel(response.data.prediction);
+            const newPrediction = response.data.prediction;
+            setPredictedLabel(newPrediction);
 
-            if (response.data.prediction === targetLabel?.name) {
+            const isMatch = newPrediction?.toLowerCase().trim() === targetLabel?.name.toLowerCase().trim();
+
+            if (isMatch) {
                 const nStats = await apiClient.get("api/users/stats")
                 setUserStats(nStats.data);
                 
@@ -195,7 +198,7 @@ export function Education() {
                     </>
                 ) : (
                     <>
-                        <h2 className="text-2xl text-center mb-4">Current Letter: {targetLabel?.name || "_"}  </h2>
+                        <h2 className="text-2xl text-center mb-4 capitalize">Current Letter: {targetLabel?.name || "_"}  </h2>
                             <button 
                                 className="px-15 py-3 text-base bg-green-900 text-white rounded-lg font-semibold transition-all duration-200 hover:bg-green-800 hover:-translate-y-0.5 cursor-pointer w-fit mx-auto block"
                                 onClick={showLetter}
