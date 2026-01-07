@@ -39,11 +39,13 @@ export function UserStats() {
 
     return (
         <div>
-            <h1 className="text-3xl font-bold mb-4">User Statistics</h1>
+            <h1 className="text-3xl font-bold mb-4 capitalize">User Statistics</h1>
             <div className="flex w-full items-center justify-center pb-4">
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-4 place-items-center">
                     {labels.map((label) => {
-                        const data = stats.find((s) => s.target_letter === label.name);
+                        const data = stats.find((s) => 
+                            s.target_letter.toLowerCase().trim() === label.name.toLowerCase().trim()
+                        );
 
                         return (
                             <Card
@@ -53,7 +55,7 @@ export function UserStats() {
                                 )}
                                 key={label.id}
                             >
-                                <p className="text-xl font-bold">{label.name}</p>
+                                <p className="text-xl font-bold capitalize">{label.name}</p>
                                 <p>{data ? `${data.matched_count}/${data.total_count}` : "0/0"}</p>
                                 <p>
                                     {data
