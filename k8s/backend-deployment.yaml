@@ -37,13 +37,20 @@ spec:
           volumeMounts:
             - name: sqlite-storage
               mountPath: /app/persistent
+            - name: media-storage
+              mountPath: /app/media
           command: ["/bin/sh", "-c"]
           args:
             - |
               touch /app/persistent/db.sqlite3
               ln -sf /app/persistent/db.sqlite3 /app/db.sqlite3
-              python manage.py migrate && daphne -b 0.0.0.0 -p 8000 dit826.asgi:application
+              python manage.py migrate
+              python manage.py create_default_user
+              daphne -b 0.0.0.0 -p 8000 dit826.asgi:application
       volumes:
         - name: sqlite-storage
           persistentVolumeClaim:
             claimName: sqlite-pvc
+        - name: media-storage
+          persistentVolumeClaim:
+            claimName: media-pvc

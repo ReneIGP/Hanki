@@ -23,6 +23,15 @@ export default function Retraining({ onModelUpdate }: ReTrainingPanelProps) {
       .catch(err => console.error("Failed to load models", err));
   }, []);
 
+  // Fetch models again after retraining is done
+  useEffect(() => {
+    if (result) {
+      apiClient.get('/api/models/')
+        .then(res => setModels(res.data.models || []))
+        .catch(err => console.error("Failed to reload models after retraining", err));
+    }
+  }, [result]);
+
   const handleRetrain = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedModel || !file) return;
