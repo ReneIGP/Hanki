@@ -2,39 +2,43 @@ import apiClient from "@/cfg/api";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
-
-export interface LetterStat {
-    target_letter: string;
-    matched_count: number;
-    total_count: number;
-    match_percentage: number;
-}
-
-export interface Label { 
-    id: number;
-    name: string;
-    example_image: string;
-    is_active: boolean;
-}
+import type { LetterStat } from "@/types/LetterStat";
+import type { Label } from "@/types/label";
 
 export function UserStats() {
     const [stats, setStats] = useState<LetterStat[]>([]);
     const [labels, setLabels] = useState<Label[]>([]);
+    const [hovered, setHovered] = useState<string | null>(null);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        apiClient.get("api/users/stats/").then((response) => {
-            setStats(response.data);
-        });
+        const fetchData = async () => {
+            try {
+                const [statsRes, labelsRes] = await Promise.all([
+                    apiClient.get("api/users/stats/"),
+                    apiClient.get("api/models/labels/?active=true"),
+                ]);
+                console.log("Stats data:", statsRes.data);
+                console.log("Labels data:", labelsRes.data);
+                setStats(statsRes.data);
+                setLabels(labelsRes.data.labels);
+            } catch (error) {
+                console.error("Error fetching data:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
 
-        apiClient.get("api/models/labels/?active=true").then((response) => {
-            setLabels(response.data.labels);
-        });
-    }, [])
+        fetchData();
+    }, []);
 
-    const getColor = (percentage: number) => {
-        if (percentage >= 80) return "border-green-500";
-        if (percentage >= 50) return "border-yellow-500";
-        return "border-red-500";
+    const statFor = (letter: string) =>
+        stats.find((s) => s.target_letter === letter);  // Changed from s.letter to s.target_letter
+
+    const ringColor = (pct: number) => {
+        if (pct >= 80) return "stroke-emerald-500";
+        if (pct >= 50) return "stroke-amber-400";
+        return "stroke-rose-500";
     };
 
     return (
@@ -66,10 +70,18 @@ export function UserStats() {
                                           }).format(data.match_percentage / 100)
                                         : "-%"}
                                 </p>
-                            </Card>
-                        );
-                    })}
-                </div>
+                                <p className="text-sm text-muted-foreground mt-1">
+                                    {data
+                                        ? `${data.matched_count} / ${data.total_count} correct`
+                                        : "No guesses"}
+                                </p>
+                                <p className="text-lg font-medium mt-2">
+                                    {pct.toFixed(2)}%
+                                </p>
+                            </div>
+                        </Card>
+                    );
+                })}
             </div>
         </div>
     );

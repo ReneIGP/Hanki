@@ -3,7 +3,8 @@ import { LearningStartScreen } from "../components/LearningStartScreen";
 import { SignFlipCard } from "../components/SignFlipCard";
 import { PredictionPanel } from "../components/PredictionPanel";
 import apiClient from "../cfg/api";
-import { type LetterStat, type Label } from "./UserStats";
+import { type LetterStat } from "@/types/LetterStat";
+import {type Label} from "@/types/label";
 
 export function Education() {
     const [allLabels, setAllLabels] = useState<Label[]>([]);
