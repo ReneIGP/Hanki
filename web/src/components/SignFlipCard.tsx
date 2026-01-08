@@ -9,6 +9,7 @@ interface SignFlipCardProps {
   isLearning: boolean;
   setHandDetected: Dispatch<SetStateAction<boolean>>;
   onLandmarksDetected: (landmarks: number[] | null) => void;
+  isFlipping?: boolean;
 }
 
 export function SignFlipCard({
@@ -18,17 +19,25 @@ export function SignFlipCard({
   isLearning,
   onLandmarksDetected,
   setHandDetected,
+  isFlipping = false,
 }: SignFlipCardProps) {
+  // this checks which to show during flip
+  const flipToFront = isFlipping || revealImage || !showWebcam;
   return (
     <div
-      className="w-[min(700px,50vw)] h-[min(525px,60vh)] shrink-0"
+      className="w-[min(700px,50vw)] aspect-[696/525] shrink-0"
       style={{ perspective: "1000px" }}
     >
       <div
-        className="relative w-full h-full transition-transform duration-700"
+        className="relative w-full h-full transition-transform duration-800"
         style={{
           transformStyle: "preserve-3d",
-          transform: showWebcam ? "rotateY(180deg)" : "rotateY(0deg)",
+          transform: flipToFront
+            ? "rotateY(0deg) scale(1.04)"
+            : "rotateY(180deg) scale(1)",
+          boxShadow: flipToFront
+            ? "0 8px 32px rgba(34,197,94,0.25)"
+            : "0 4px 16px rgba(34,197,94,0.15)",
         }}
       >
         {/* FRONT SIDE*/}
@@ -41,17 +50,23 @@ export function SignFlipCard({
             <>
               <p className="text-xl mb-2 text-gray-400">Hand Shape:</p>
               <div className="flex-1 w-full h-full relative pb-4">
-                 <img 
-                    src={sign.example_image} 
-                    alt={`Sign for ${sign.name}`} 
+                {sign.example_image ? (
+                  <img
+                    src={sign.example_image}
+                    alt={`Sign for ${sign.name}`}
                     className="w-full h-full object-contain"
-                 />
+                  />
+                ) : (
+                  <div className="flex items-center justify-center h-full text-gray-400">
+                    No example image available.
+                  </div>
+                )}
               </div>
             </>
           ) : (
             // Default mode
             <div className="text-center">
-              <p className="text-xl mb-4 text-gray-400">Loading sign...</p>
+              <p className="text-xl mb-4 text-gray-400">Loading next sign... Get ready!</p>
             </div>
           )}
         </div>
@@ -64,11 +79,13 @@ export function SignFlipCard({
             backfaceVisibility: "hidden",
           }}
         >
-          <WebCam
-            onLandmarksDetected={onLandmarksDetected}
-            setHandDetected={setHandDetected}
-            isActive={showWebcam && isLearning}
-          />
+          <div className="overflow-hidden rounded-lg">
+            <WebCam
+              onLandmarksDetected={onLandmarksDetected}
+              setHandDetected={setHandDetected}
+              isActive={showWebcam && isLearning}
+            />
+          </div>
         </div>
       </div>
     </div>

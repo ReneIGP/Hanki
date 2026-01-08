@@ -118,4 +118,4 @@ cloud-deploy:
     - kubectl rollout status deployment/frontend -n team7 --timeout=300s
   rules:
     # Only RUN when pushing to main
-    - if: $CI_COMMIT_BRANCH == "main"
+    - when: manual

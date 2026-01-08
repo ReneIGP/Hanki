@@ -8,7 +8,7 @@ from .models import TrainedModel, UserPrediction, Label
 from api.models.util import load_latest_model_and_encoder, prep_data_for_model
 import pandas as pd
 import io
-from ml.train_utils import train_model_from_dataframe
+from ml.train_utils import train_model_from_dataframe, train_model_from_csv_chunks
 import numpy as np
 from datetime import datetime
 import torch
@@ -76,46 +76,58 @@ def trainNewModel(request):
         return Response(status=status.HTTP_403_FORBIDDEN)
 
     csv_file = request.FILES.get("file")
-
     if not csv_file:
         return Response({"error": "No CSV file uploaded."}, status=status.HTTP_400_BAD_REQUEST)
 
     try:
+        chunk_size = 1000
         file_content = csv_file.read().decode()
-        df = pd.read_csv(io.StringIO(file_content))
-
-        if "label" not in df.columns:
+        # read the first chunk to get column and label count
+        first_chunk = next(pd.read_csv(io.StringIO(file_content), chunksize=chunk_size))
+        if "label" not in first_chunk.columns:
             return Response({"error": "CSV must contain 'label' column"}, status=status.HTTP_400_BAD_REQUEST)
-
-        train_df, test_df = train_test_split(
-            df, test_size=0.2, random_state=42, stratify=df["label"]
-        )
+        num_classes = first_chunk['label'].nunique()
         timestamp = get_timestamp()
-        num_classes = df['label'].nunique()
         epochs = int(request.data.get("epochs", 10))
 
         model_name = f"{timestamp}_model_{num_classes}classes_{epochs}_epochs"
-        model_bytes, encoder_bytes, model = train_model_from_dataframe(train_df, epochs=epochs)
+        model_bytes, encoder_bytes, model = train_model_from_csv_chunks(file_content, epochs=epochs, chunk_size=chunk_size)
 
-        x_test = test_df.drop("label", axis=1).values
-        x_test = x_test.reshape(-1, 30, 63)
-        x_test_tensor = torch.tensor(x_test, dtype=torch.float32)
-        y_test = test_df["label"].values
-        model.eval()
-
-        with torch.no_grad():
-            outputs = model(x_test_tensor)
-            y_pred_indices = torch.argmax(outputs, dim=1).cpu().numpy()
-
+        # evaluate in low memory
         label_encoder = pickle.loads(encoder_bytes)['label_encoder']
-        y_pred = label_encoder.inverse_transform(y_pred_indices)
+        y_true_all = []
+        y_pred_all = []
+        unique_labels = set()
 
-        precision = precision_score(y_true=y_test, y_pred=y_pred, average="weighted", zero_division=0)
-        recall = recall_score(y_true=y_test, y_pred=y_pred, average="weighted", zero_division=0)
-        f1 = f1_score(y_true=y_test, y_pred=y_pred, average="weighted", zero_division=0)
-        accuracy = accuracy_score(y_true=y_test, y_pred=y_pred)
-        conf_matrix = (confusion_matrix(y_true=y_test, y_pred=y_pred)).tolist()
-        class_report = classification_report(y_true=y_test, y_pred=y_pred, output_dict=True)
+        # evaluate in chunks so it stays low memory usage
+        for chunk in pd.read_csv(io.StringIO(file_content), chunksize=chunk_size):
+            if "label" not in chunk.columns:
+                continue
+            features = chunk.drop("label", axis=1).values
+            if len(features) == 0:
+                continue
+            try:
+                features = features.reshape(-1, 30, 63)
+            except Exception:
+                continue  # skip malformed chunk
+            X_tensor = torch.tensor(features, dtype=torch.float32)
+            y_true = chunk["label"].values
+            unique_labels.update(y_true)
+            model.eval()
+            with torch.no_grad():
+                outputs = model(X_tensor)
+                y_pred_indices = torch.argmax(outputs, dim=1).cpu().numpy()
+            y_pred = label_encoder.inverse_transform(y_pred_indices)
+            y_true_all.extend(y_true)
+            y_pred_all.extend(y_pred)
+
+        # compute metrics
+        precision = precision_score(y_true=y_true_all, y_pred=y_pred_all, average="weighted", zero_division=0)
+        recall = recall_score(y_true=y_true_all, y_pred=y_pred_all, average="weighted", zero_division=0)
+        f1 = f1_score(y_true=y_true_all, y_pred=y_pred_all, average="weighted", zero_division=0)
+        accuracy = accuracy_score(y_true=y_true_all, y_pred=y_pred_all)
+        conf_matrix = confusion_matrix(y_true=y_true_all, y_pred=y_pred_all).tolist()
+        class_report = classification_report(y_true=y_true_all, y_pred=y_pred_all, output_dict=True)
         models_cnt = TrainedModel.objects.count()
 
         new_model = TrainedModel(
@@ -134,15 +146,14 @@ def trainNewModel(request):
         new_model.save()
 
         # update labels in the database
-        label_names = df['label'].unique()
-        for label_name in label_names:
+        for label_name in unique_labels:
             Label.objects.get_or_create(name=label_name)
-        labels = Label.objects.filter(name__in=label_names)
+        labels = Label.objects.filter(name__in=unique_labels)
         new_model.active_labels.set(labels)
 
         return Response({
             "message": f"Model trained and saved as: {model_name}",
-            "total_samples": len(df),
+            "total_samples": len(y_true_all),
             "epochs": epochs,
             "precision": precision,
             "recall": recall,
@@ -173,12 +184,22 @@ def retrainModelById(request, model_id):
         return Response({"error": "Missing CSV file."}, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        df_new = pd.read_csv(io.StringIO(new_csv_file.read().decode("utf-8")))
+        # chunking so it runs on our google cloud
+        chunk_size = 1000
+        new_file_content = new_csv_file.read().decode("utf-8")
+        new_chunks = []
+        for chunk in pd.read_csv(io.StringIO(new_file_content), chunksize=chunk_size):
+            new_chunks.append(chunk)
+        df_new = pd.concat(new_chunks, ignore_index=True)
+
         if existing_model.csv_file:
             try:
                 with existing_model.csv_file.open("rb") as f:
                     old_content = f.read().decode("utf-8")
-                    df_old = pd.read_csv(io.StringIO(old_content))
+                    old_chunks = []
+                    for chunk in pd.read_csv(io.StringIO(old_content), chunksize=chunk_size):
+                        old_chunks.append(chunk)
+                    df_old = pd.concat(old_chunks, ignore_index=True)
                 df_combined = pd.concat([df_old, df_new], ignore_index=True)
             except Exception as e:
                 print(f"Exception thrown in retrainModelById: {str(e)}")
@@ -447,7 +468,7 @@ def evaluateModelOnCSV(request):
         X = df.drop("label", axis=1).values
         y_true = df["label"].values
 
-        X = X.reshape(-1, 30, 630)
+        X = X.reshape(-1, 30, 63)
         X_tensor = torch.tensor(X, dtype=torch.float32)
 
         model.eval()
@@ -475,4 +496,5 @@ def evaluateModelOnCSV(request):
             "labels": labels,
         }, status=status.HTTP_200_OK)
     except Exception as e:
-        return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"error": f"{str(e)}, the input dataset must be 30 x 63"}, status=status.HTTP_400_BAD_REQUEST)
+
