@@ -65,3 +65,12 @@ def delete_label_image_file(sender, instance, **kwargs):
         name = instance.example_image.name
         if storage.exists(name):
             storage.delete(name)
+
+# delete the file from /media/ when the trained model is deleted from the db
+@receiver(post_delete, sender=TrainedModel)
+def delete_model_csv_file(sender, instance, **kwargs):
+    if instance.csv_file and instance.csv_file.name:
+        storage = instance.csv_file.storage
+        name = instance.csv_file.name
+        if storage.exists(name):
+            storage.delete(name)

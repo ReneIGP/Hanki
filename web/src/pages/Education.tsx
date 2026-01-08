@@ -3,7 +3,8 @@ import { LearningStartScreen } from "../components/LearningStartScreen";
 import { SignFlipCard } from "../components/SignFlipCard";
 import { PredictionPanel } from "../components/PredictionPanel";
 import apiClient from "../cfg/api";
-import { type LetterStat, type Label } from "./UserStats";
+import { type LetterStat } from "@/types/LetterStat";
+import {type Label} from "@/types/label";
 
 export function Education() {
     const [allLabels, setAllLabels] = useState<Label[]>([]);
@@ -95,27 +96,28 @@ export function Education() {
                 target: targetLabel?.name
             });
 
-            setPredictedLabel(response.data.prediction);
+            const newPrediction = response.data.prediction;
+            setPredictedLabel(newPrediction);
 
-            if (response.data.prediction === targetLabel?.name) {
-                // show positive feedback
-                const msg = positiveFeedback[Math.floor(Math.random() * positiveFeedback.length)];
-                setFeedbackMsg(msg);
-                setIsFlipping(true);
+            const isMatch = newPrediction?.toLowerCase().trim() === targetLabel?.name.toLowerCase().trim();
 
-                const nStats = await apiClient.get("api/users/stats")
-                setUserStats(nStats.data);
+                if (isMatch) {
+                    const nStats = await apiClient.get("api/users/stats");
+                    setUserStats(nStats.data);
 
-                setTimeout(() => {
-                    setPredictedLabel(null);
-                    pickNextSign();
-                    setIsFlipping(false);
-                }, 1500);
-            } else {
-                // hsow negative feedback
-                const msg = negativeFeedback[Math.floor(Math.random() * negativeFeedback.length)];
-                setFeedbackMsg(msg);
-            }
+                    const msg = positiveFeedback[Math.floor(Math.random() * positiveFeedback.length)];
+                    setFeedbackMsg(msg);
+                    setIsFlipping(true);
+
+                    setTimeout(() => {
+                        setPredictedLabel(null);
+                        pickNextSign();
+                        setIsFlipping(false);
+                    }, 1500);
+                } else {
+                    const msg = negativeFeedback[Math.floor(Math.random() * negativeFeedback.length)];
+                    setFeedbackMsg(msg);
+                }
         } catch (error: any) {
             setErrMsg("Error getting prediction.");
         } finally {
@@ -236,7 +238,7 @@ export function Education() {
                     </>
                 ) : (
                     <>
-                        <h2 className="text-2xl text-center mb-4">Current Letter: {targetLabel?.name || "_"}  </h2>
+                        <h2 className="text-2xl text-center mb-4 capitalize">Current Letter: {targetLabel?.name || "_"}  </h2>
                             <button 
                                 className="px-15 py-3 text-base bg-green-900 text-white rounded-lg font-semibold transition-all duration-200 hover:bg-green-800 hover:-translate-y-0.5 cursor-pointer w-fit mx-auto block"
                                 onClick={showLetter}

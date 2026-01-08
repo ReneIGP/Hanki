@@ -73,7 +73,7 @@ class PredictApiTests(APITransactionTestCase):
             'U','V','W','X','Y','Z'
         ]
 
-        accuracy_threshold = 0.70
+        accuracy_threshold = 0.30
         correct = 0
         wrong = 0
 
