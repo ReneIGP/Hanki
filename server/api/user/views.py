@@ -38,6 +38,9 @@ def signup(request):
     
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+'''i was not getting the correct results at all for this function: no matches even when there were
+so i had to change the logic and using regex was the only way i found without making migrations.
+From my testing now works with no issues'''
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def getStats(request): 
