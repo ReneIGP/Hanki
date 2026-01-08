@@ -41,61 +41,34 @@ export function UserStats() {
         return "stroke-rose-500";
     };
 
-    if (loading) {
-        return (
-            <div className="flex h-screen items-center justify-center text-lg">
-                Loading statistics…
-            </div>
-        );
-    }
-
     return (
-        <div className="p-8 max-w-7xl mx-auto">
-            <h1 className="text-3xl font-semibold mb-8">User Statistics</h1>
+        <div>
+            <h1 className="text-3xl font-bold mb-4 capitalize">User Statistics</h1>
+            <div className="flex w-full items-center justify-center pb-4">
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-4 place-items-center">
+                    {labels.map((label) => {
+                        const data = stats.find((s) => 
+                            s.target_letter.toLowerCase().trim() === label.name.toLowerCase().trim()
+                        );
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
-                {labels.map((label) => {
-                    const data = statFor(label.name);
-                    const pct = data?.match_percentage ?? 0;
-
-                    return (
-                        <Card
-                            key={label.id}
-                            onMouseEnter={() => setHovered(label.name)}
-                            onMouseLeave={() => setHovered(null)}
-                            className={cn(
-                                "relative p-6 h-44 cursor-pointer transition-all",
-                                "hover:shadow-xl hover:-translate-y-1",
-                                hovered === label.name && "ring-2 ring-primary"
-                            )}
-                        >
-                            <div className="absolute inset-0 flex items-center justify-center">
-                                <svg className="w-24 h-24 -rotate-90">
-                                    <circle
-                                        cx="48"
-                                        cy="48"
-                                        r="40"
-                                        strokeWidth="8"
-                                        className="stroke-muted fill-none"
-                                    />
-                                    <circle
-                                        cx="48"
-                                        cy="48"
-                                        r="40"
-                                        strokeWidth="8"
-                                        strokeDasharray={251}
-                                        strokeDashoffset={251 - (pct / 100) * 251}
-                                        className={cn(
-                                            "fill-none transition-all duration-700",
-                                            ringColor(pct)
-                                        )}
-                                    />
-                                </svg>
-                            </div>
-
-                            <div className="relative z-10 flex flex-col items-center justify-center h-full">
-                                <p className="text-2xl font-bold uppercase">
-                                    {label.name}
+                        return (
+                            <Card
+                                className={cn(
+                                    "w-30 h-30 text-gray-800 gap-0 border-2",
+                                    getColor(data?.match_percentage || 0)
+                                )}
+                                key={label.id}
+                            >
+                                <p className="text-xl font-bold capitalize">{label.name}</p>
+                                <p>{data ? `${data.matched_count}/${data.total_count}` : "0/0"}</p>
+                                <p>
+                                    {data
+                                        ? new Intl.NumberFormat("en-US", {
+                                              style: "percent",
+                                              minimumFractionDigits: 2, // Minimum decimal places
+                                              maximumFractionDigits: 2, // Maximum decimal places
+                                          }).format(data.match_percentage / 100)
+                                        : "-%"}
                                 </p>
                                 <p className="text-sm text-muted-foreground mt-1">
                                     {data

@@ -12,8 +12,10 @@ export function PredictionPanel({
     errMsg
 }: PredictionPanelProps) {
 
-    const isCorrect = prediction && prediction === currentCard;
-    const isIncorrect = prediction && prediction !== currentCard;
+    const isCorrect = prediction && 
+                      prediction.toLowerCase().trim() === currentCard.toLowerCase().trim();           
+    const isIncorrect = prediction && 
+                        prediction.toLowerCase().trim() !== currentCard.toLowerCase().trim();
     const isErr = !prediction && errMsg;
 
     return (
@@ -31,7 +33,7 @@ export function PredictionPanel({
                 )}
 
                 <div
-                    className={`text-5xl font-bold min-h-[60px] flex items-center justify-center transition-transform duration-300 ${
+                    className={`text-5xl font-bold min-h-[60px] flex items-center justify-center transition-transform duration-300 capitalize ${
                         isCorrect ? "text-green-400 scale-110" : "text-yellow-400"
                     }`}
                 >
