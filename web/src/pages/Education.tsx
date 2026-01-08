@@ -3,7 +3,7 @@ import { LearningStartScreen } from "../components/LearningStartScreen";
 import { SignFlipCard } from "../components/SignFlipCard";
 import { PredictionPanel } from "../components/PredictionPanel";
 import apiClient from "../cfg/api";
-import { type LetterStat } from "@/types/LetterStat";
+import { type LetterStat } from "@/types/letterStat";
 import {type Label} from "@/types/label";
 
 export function Education() {
