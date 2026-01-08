@@ -102,7 +102,7 @@ export function Education() {
             const isMatch = newPrediction?.toLowerCase().trim() === targetLabel?.name.toLowerCase().trim();
 
                 if (isMatch) {
-                    const nStats = await apiClient.get("api/users/stats");
+                    const nStats = await apiClient.get("api/users/stats/");
                     setUserStats(nStats.data);
 
                     const msg = positiveFeedback[Math.floor(Math.random() * positiveFeedback.length)];

@@ -5,10 +5,12 @@ variables:
   DOCKER_TLS_CERTDIR: ""
   BACKEND_IMAGE: $CI_REGISTRY_IMAGE/backend:latest
   FRONTEND_IMAGE: $CI_REGISTRY_IMAGE/frontend:latest
+  DO_BACKEND_IMAGE: $DO_REGISTRY/backend:latest
+  DO_FRONTEND_IMAGE: $DO_REGISTRY/frontend:latest
 
 services:
   - name: docker:24.0.5-dind
-    command: ["--experimental"]
+    command: ["--experimental", "--mtu=1300"]
 
 stages:
   - build
@@ -28,7 +30,7 @@ build-frontend:
     - echo "Building frontend"
     - cd web
     # Needed for the deployment
-    - echo "VITE_API_BASE_URL=http://34.88.162.37" > .env
+    - echo "VITE_API_BASE_URL=https://app-63h9g.ondigitalocean.app/backend" > .env
     - docker pull $FRONTEND_IMAGE || true
     - docker build --cache-from $FRONTEND_IMAGE -t $FRONTEND_IMAGE .
     - docker push $FRONTEND_IMAGE
@@ -98,24 +100,21 @@ cloud-deploy:
   tags:
     - docker-build
   stage: deploy
-  image:
-    name: bitnami/kubectl:latest
-    entrypoint: [""]
-  # Overriding global before script
-  before_script:
-    - echo "$KUBE_CONFIG_FILE" | base64 -d > ./kubeconfig
-    - export KUBECONFIG=./kubeconfig
   script:
-    - echo "Deploying to Google Cloud"
-    - kubectl apply -f k8s/namespace.yaml
-    - kubectl apply -f k8s/
-    # Restarting to ensure it uses latest images
-    - kubectl rollout restart deployment/backend -n team7
-    - kubectl rollout restart deployment/frontend -n team7
-    
-    # Verify rollout status
-    - kubectl rollout status deployment/backend -n team7 --timeout=300s
-    - kubectl rollout status deployment/frontend -n team7 --timeout=300s
+    # log in to do container registry
+    - echo "$DO_ACCESS_TOKEN" | docker login -u "$DO_ACCESS_TOKEN" --password-stdin registry.digitalocean.com
+
+    # retag and push frontend
+    - echo "Pushing Frontend to DigitalOcean..."
+    - docker pull $FRONTEND_IMAGE
+    - docker tag $FRONTEND_IMAGE $DO_FRONTEND_IMAGE
+    - docker push $DO_FRONTEND_IMAGE
+
+    # retag and push backend
+    - echo "Pushing Backend to DigitalOcean..."
+    - docker pull $BACKEND_IMAGE
+    - docker tag $BACKEND_IMAGE $DO_BACKEND_IMAGE
+    - docker push $DO_BACKEND_IMAGE
   rules:
     # Only RUN when pushing to main
     - when: manual
