@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import apiClient from "../../cfg/api";
 
 interface Label {
@@ -42,11 +42,11 @@ export default function Labels() {
 
   return (
     <div className="p-4">
-      <h2 className="text-2xl font-bold mb-4">Labels</h2>
+      <h2 className="text-2xl font-bold mb-4 capitalize">Labels</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {labels.map((label) => (
           <div key={label.id} className="bg-white rounded shadow p-4 flex flex-col items-center">
-            <div className="mb-2 text-lg font-semibold">{label.name}</div>
+            <div className="mb-2 text-lg font-semibold capitalize">{label.name}</div>
             {label.example_image ? (
               <img
                 src={label.example_image}

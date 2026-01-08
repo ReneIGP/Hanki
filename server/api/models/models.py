@@ -16,6 +16,7 @@ class TrainedModel(models.Model):
     recall = models.FloatField(null=True, blank=True)
     f1_score = models.FloatField(null=True, blank=True)
     accuracy = models.FloatField(null=True, blank=True)
+    validation_percentage = models.FloatField(null=True, blank=True)
     confusion_matrix = models.JSONField(null=True, blank=True)
     classification_report = models.JSONField(null=True, blank=True)
     previous_model = models.ForeignKey(
@@ -62,5 +63,14 @@ def delete_label_image_file(sender, instance, **kwargs):
     if instance.example_image and instance.example_image.name:
         storage = instance.example_image.storage
         name = instance.example_image.name
+        if storage.exists(name):
+            storage.delete(name)
+
+# delete the file from /media/ when the trained model is deleted from the db
+@receiver(post_delete, sender=TrainedModel)
+def delete_model_csv_file(sender, instance, **kwargs):
+    if instance.csv_file and instance.csv_file.name:
+        storage = instance.csv_file.storage
+        name = instance.csv_file.name
         if storage.exists(name):
             storage.delete(name)

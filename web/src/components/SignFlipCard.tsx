@@ -1,7 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { WebCam } from "./Webcam";
-import type { Label } from "@/pages/UserStats";
-
+import type { Label } from "@/types/label";
 interface SignFlipCardProps {
   sign: Label | null;
   showWebcam: boolean;
