@@ -21,8 +21,6 @@ services:
     container_name: team7-frontend
     ports:
       - "5173:5173"
-    environment:
-      - VITE_API_URL=http://localhost:8000
     networks:
       - team7-network
     volumes:
@@ -30,7 +28,4 @@ services:
       - /client/node_modules
     depends_on:
       - backend
-
-networks:
-  team7-network:
-    driver: bridge
+      

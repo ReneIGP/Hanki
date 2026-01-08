@@ -9,4 +9,4 @@ COPY . .
 
 ENV PYTHONUNBUFFERED=1
 
-CMD ["sh", "-c", "python manage.py migrate && daphne -b 0.0.0.0 -p 8000 dit826.asgi:application"]
+CMD ["sh", "-c", "python manage.py migrate && python manage.py create_default_user && daphne -b 0.0.0.0 -p 8000 dit826.asgi:application"]
