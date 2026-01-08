@@ -93,7 +93,7 @@ export function Education() {
 
             const response = await apiClient.post("api/models/predict/ ", {
                 data: landmarks,
-                target: targetLabel
+                target: targetLabel?.name
             });
 
             const newPrediction = response.data.prediction;
