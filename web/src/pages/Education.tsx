@@ -203,7 +203,7 @@ export function Education() {
 
         Promise.all([
             apiClient.get("api/models/labels/?active=true"),
-            apiClient.get("api/users/stats")
+            apiClient.get("api/users/stats/")
         ])
         .then(([labelResp, statsResp]) => { 
             setAllLabels(labelResp.data.labels)
