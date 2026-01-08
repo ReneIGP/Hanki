@@ -53,6 +53,21 @@ class GestureLSTM(nn.Module):
         return output
 
 def train_model_from_dataframe(df, epochs=12, batch_size=32, test_size=0.2):
+    #--validation--
+
+    # check for NaNs
+    if df.isnull().values.any():
+        raise ValueError("Input dataframe contains NaNs, data needs to be cleaned.")
+    
+    # check if empty dataframe
+    if df.empty:
+        raise ValueError("Input dataframe is empty")
+    
+    # check if dataframe contains correct amount of columns
+    expected_features = SEQ_LEN * FRAME_FEATURES
+    if len(df.columns) != expected_features + 1:
+        raise ValueError(f"Expected {expected_features + 1} columns, got {len(df.columns)} columns.")
+    
     # get all columns except the last one as features
     feature_columns = df.columns[:-1]
     features = df[feature_columns].values
