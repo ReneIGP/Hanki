@@ -19,14 +19,6 @@ import { Menu } from "lucide-react";
 import apiClient from "@/cfg/api";
 import { useNavigate } from "react-router-dom";
 
-type tabs =
-  | "overview"
-  | "model-control"
-  | "training"
-  | "retraining"
-  | "data-collection"
-  | "labels"
-  | "manual-testing";
 
 export function AdminDashboard() {
   const navigate = useNavigate();
