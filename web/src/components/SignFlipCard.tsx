@@ -51,7 +51,7 @@ export function SignFlipCard({
               <div className="flex-1 w-full h-full relative pb-4">
                 {sign.example_image ? (
                   <img
-                    src={sign.example_image}
+                    src={import.meta.env.VITE_API_BASE_URL + `/api/models/labels/${sign.id}/image/`}
                     alt={`Sign for ${sign.name}`}
                     className="w-full h-full object-contain"
                   />

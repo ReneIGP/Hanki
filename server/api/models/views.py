@@ -1,9 +1,11 @@
 from django.core.files.base import ContentFile
+from django.http import FileResponse
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
+from django.conf import settings
 from .models import TrainedModel, UserPrediction, Label
 from api.models.util import load_latest_model_and_encoder, prep_data_for_model
 import pandas as pd
@@ -444,13 +446,31 @@ def getLabelById(request, label_id):
         active_model = TrainedModel.objects.filter(is_active=True).first()
         active_label_ids = set(active_model.active_labels.values_list("id", flat=True)) if active_model else set()
 
-        if label["example_image"]:
-            request_scheme = request.scheme
-            request_host = request.get_host()
-            label["example_image"] = f"{request_scheme}://{request_host}/media/{label['example_image']}"
         label["is_active"] = label["id"] in active_label_ids
 
         return Response(label, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(['GET'])
+def get_image(request, label_id):
+    """
+    Serves a specific image file from the server.
+    """
+    try:
+        label = Label.objects.filter(id=label_id).values("id", "name", "example_image").first()
+        if not label:
+            return Response({"error": "Label not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        if label["example_image"]:
+           
+            image_path = os.path.join(settings.BASE_DIR, 'media', label['example_image'])
+            img_file = open(image_path, 'rb')
+
+            return FileResponse(img_file)
+        else:
+            return Response({"error": "Label has no associated image"}, status=status.HTTP_404_NOT_FOUND)
+
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
