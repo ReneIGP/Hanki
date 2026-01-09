@@ -37,7 +37,7 @@ The ASL Hand-Sign Recognition System is a full-stack web application designed to
 
 ---
 
-## 👥 Target Users
+## Target Users
 
 ### ASL Learners
 Individuals wanting to practice the ASL alphabet with interactive feedback and progress tracking.
@@ -78,7 +78,7 @@ The application is split into three main parts:
 - Backend: Django REST API located in the `server/` folder; serves APIs, stores metadata and manages uploaded datasets and trained model references.
 - Machine Learning: training and inference utilities in the `ml/` folder; models are saved to `ml/models/` and served or used by the backend as needed.
 
-For a full overview of the system architecture as well as the requirements that shape the system, click [here](https://git.chalmers.se/courses/dit826/2025/team7/-/wikis/home)    
+For a full overview of the system architecture as well as the requirements that shape the system, click [here](https://git.chalmers.se/courses/dit826/2025/team7/-/wikis/home).    
 
 ---
 
@@ -265,7 +265,7 @@ Live deployment is accessible at http://34.88.161.175/
 
 ## License
 This project is developed by Team 7. For questions, reach out to the project maintainers via the repository issue tracker or emails.
-The project is licensed under the [MIT license]().
+The project is licensed under the [MIT license](LICENSE).
 
 ---
 
@@ -282,8 +282,7 @@ The project is licensed under the [MIT license]().
 5. Open a merge request
 
 
-Where to look next
-------------------
+### Where to look next
 - Frontend entry: `web/src/main.tsx` and `web/src/App.tsx`
 - Backend entry: `server/manage.py` and `server/dit826/settings.py`
 - ML utilities: `ml/train.py`, `ml/collect.py`, `ml/app.py`
