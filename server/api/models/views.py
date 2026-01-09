@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
-from server.dit826 import settings
+from django.conf import settings
 from .models import TrainedModel, UserPrediction, Label
 from api.models.util import load_latest_model_and_encoder, prep_data_for_model
 import pandas as pd
