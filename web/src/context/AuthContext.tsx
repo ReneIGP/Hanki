@@ -138,31 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     const signup = async (credentials: SignupCredentials) => {
-        const tokens = await apiSignup(credentials);
-
-        // Store tokens
-        localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens));
-
-        // Set authorization header
-        apiClient.defaults.headers.common[
-            "Authorization"
-        ] = `Bearer ${tokens.access}`;
-
-        // Try to fetch user profile, but don't fail if it errors
-        try {
-            const userProfile = await getUserProfile();
-            setUser(userProfile);
-        } catch (error) {
-            // If profile fetch fails, set a minimal user object
-            // The user is still authenticated with valid tokens
-            console.warn("Failed to fetch user profile after signup:", error);
-            setUser({
-                username: credentials.username,
-                email: credentials.email,
-                first_name: credentials.first_name,
-                last_name: credentials.last_name,
-            });
-        }
+        await apiSignup(credentials);
     };
 
     const logout = () => {
