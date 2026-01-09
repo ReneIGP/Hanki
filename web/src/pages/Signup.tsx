@@ -53,7 +53,7 @@ export function Signup() {
         password,
         password2,
       });
-      navigate("/");
+      navigate("/login");
     } catch (err: any) {
       const errorMessage =
         err.response?.data?.username?.[0] ||
