@@ -6,6 +6,7 @@ from sklearn.preprocessing import LabelEncoder
 import tempfile
 import pickle
 import pandas as pd
+import io
 
 SEQ_LEN = 30
 FRAME_FEATURES = 63
@@ -108,6 +109,62 @@ def train_model_from_dataframe(df, epochs=12, batch_size=32, test_size=0.2):
             loss.backward()
             # update model parameters using the optimizer
             optimizer.step()
+
+    # save model
+    with tempfile.NamedTemporaryFile(suffix='.pt') as tmp:
+        torch.save(model.state_dict(), tmp)
+        tmp.seek(0)
+        model_bytes = tmp.read()
+
+    encoder_package = {
+        'label_encoder': label_encoder,
+        'input_size': INPUT_SIZE,
+        'num_classes': num_classes,
+    }
+    encoder_bytes = pickle.dumps(encoder_package)
+
+    return model_bytes, encoder_bytes, model
+
+def train_model_from_csv_chunks(csv_content, epochs=12, batch_size=32, chunk_size=1000):
+    # fit label encoder for all labels
+    label_values = []
+    for chunk in pd.read_csv(io.StringIO(csv_content), chunksize=chunk_size):
+        if "label" not in chunk.columns:
+            raise ValueError("CSV must contain 'label' column")
+        label_values.extend(chunk["label"].values)
+    label_encoder = LabelEncoder()
+    label_encoder.fit(label_values)
+    num_classes = len(label_encoder.classes_)
+
+    # init model, loss, and optimizer
+    model = GestureLSTM(INPUT_SIZE, HIDDEN_SIZE, num_classes, num_layers=NUM_LAYERS)
+    criterion = nn.CrossEntropyLoss()
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+
+    # train incrementally on each chunk
+    for epoch in range(epochs):
+        for chunk in pd.read_csv(io.StringIO(csv_content), chunksize=chunk_size):
+            if "label" not in chunk.columns:
+                continue
+            feature_columns = chunk.columns[:-1]
+            features = chunk[feature_columns].values
+            if len(features) == 0:
+                continue
+            try:
+                features = features.reshape(-1, SEQ_LEN, FRAME_FEATURES)
+            except Exception:
+                continue  # skip if chunk malformed
+            labels = chunk["label"].values
+            y = label_encoder.transform(labels)
+            train_dataset = GestureDataset(features, y)
+            train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+            model.train()
+            for X_batch, y_batch in train_loader:
+                optimizer.zero_grad()
+                outputs = model(X_batch)
+                loss = criterion(outputs, y_batch)
+                loss.backward()
+                optimizer.step()
 
     # save model
     with tempfile.NamedTemporaryFile(suffix='.pt') as tmp:

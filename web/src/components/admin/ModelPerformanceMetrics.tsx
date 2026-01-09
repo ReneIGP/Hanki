@@ -37,7 +37,7 @@ export default function ModelPerformanceMetrics({
                     <tr>
                         <th className="border border-gray-300 px-2 py-1 bg-gray-50"></th>
                         {(labels ?? matrix[0].map((_, j) => j)).map((label, j) => (
-                            <th key={j} className="border border-gray-300 px-2 py-1 bg-gray-50">
+                            <th key={j} className="border border-gray-300 px-2 py-1 bg-gray-50 capitalize">
                                 Pred {label}
                             </th>
                         ))}
@@ -46,7 +46,7 @@ export default function ModelPerformanceMetrics({
                 <tbody>
                     {matrix.map((row, i) => (
                         <tr key={i}>
-                            <th className="border border-gray-300 px-2 py-1 bg-gray-50 font-normal">
+                            <th className="border border-gray-300 px-2 py-1 bg-gray-50 font-normal capitalize">
                                 {labels ? `Actual ${labels[i]}` : `Actual ${i}`}
                             </th>
                             {row.map((cell, j) => {
@@ -88,7 +88,7 @@ export default function ModelPerformanceMetrics({
         Overview of deployed models and the currently active model
       </p>
 
-     
+
 <div className="grid grid-cols-1 lg:grid-cols-13 gap-2 mb-4">
   
   <div className="lg:col-span-5">
@@ -97,7 +97,7 @@ export default function ModelPerformanceMetrics({
         <div className="text-xs uppercase tracking-wide text-gray-500 font-semibold">
           Active Model
         </div>
-        <div className="text-lg font-semibold break-all p-5">
+        <div className="text-lg font-semibold break-all p-5 capitalize">
           {activeModelName ?? "—"}
         </div>
         <div className="text-xs text-gray-500 mt-1">

@@ -16,12 +16,15 @@ export function Home() {
 
     return (
         <div>
-            <h1>Home Page</h1>
-            <p>Welcome to the home page!</p>
+            <h1>Welcome!</h1>
+            <p>Please select one of the options above.</p>
+            <p></p>
             <nav>
-                <Link to="/about">Go to About</Link>
-                <br />
-                {isStaff && <Link to="/admin">Go to Admin Dashboard</Link>}
+                {isStaff && (
+                    <Link to="/admin" className="underline">
+                        Go to Admin Dashboard
+                    </Link>
+                )}
             </nav>
         </div>
     );

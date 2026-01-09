@@ -24,5 +24,6 @@ export default defineConfig({
     watch: {
       usePolling: true,
     },
+    allowedHosts: ['app-63h9g.ondigitalocean.app']
   },
 })

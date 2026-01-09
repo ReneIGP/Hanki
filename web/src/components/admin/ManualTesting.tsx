@@ -22,7 +22,7 @@ function ConfusionMatrix({ matrix, labels }: { matrix: number[][]; labels?: stri
                     <tr>
                         <th className="border border-gray-300 px-2 py-1 bg-gray-50"></th>
                         {(labels ?? matrix[0].map((_, j) => j)).map((label, j) => (
-                            <th key={j} className="border border-gray-300 px-2 py-1 bg-gray-50">
+                            <th key={j} className="border border-gray-300 px-2 py-1 bg-gray-50 capitalize">
                                 Pred {label}
                             </th>
                         ))}
@@ -31,7 +31,7 @@ function ConfusionMatrix({ matrix, labels }: { matrix: number[][]; labels?: stri
                 <tbody>
                     {matrix.map((row, i) => (
                         <tr key={i}>
-                            <th className="border border-gray-300 px-2 py-1 bg-gray-50 font-normal">
+                            <th className="border border-gray-300 px-2 py-1 bg-gray-50 font-normal capitalize">
                                 {labels ? `Actual ${labels[i]}` : `Actual ${i}`}
                             </th>
                             {row.map((cell, j) => {
@@ -86,7 +86,7 @@ function ClassificationReport({ report }: { report: Record<string, any> }) {
                             .filter(([key]) => !["accuracy", "macro avg", "weighted avg"].includes(key))
                             .map(([label, values]: [string, any]) => (
                                 <tr key={label}>
-                                    <td className="px-2 py-1 border border-gray-300">{label}</td>
+                                    <td className="px-2 py-1 border border-gray-300 capitalize">{label}</td>
                                     <td className="px-2 py-1 border border-gray-300 text-center">
                                         {values.precision?.toFixed(4)}
                                     </td>
@@ -104,7 +104,7 @@ function ClassificationReport({ report }: { report: Record<string, any> }) {
                         {["macro avg", "weighted avg"].map((key) =>
                             report[key] ? (
                                 <tr key={key} className="font-semibold">
-                                    <td className="px-2 py-1 border border-gray-300">{key}</td>
+                                    <td className="px-2 py-1 border border-gray-300 capitalize">{key}</td>
                                     <td className="px-2 py-1 border border-gray-300 text-center">
                                         {report[key].precision?.toFixed(4)}
                                     </td>
@@ -122,7 +122,7 @@ function ClassificationReport({ report }: { report: Record<string, any> }) {
                         )}
                         {report.accuracy && (
                             <tr className="font-semibold">
-                                <td className="px-2 py-1 border border-gray-300">accuracy</td>
+                                <td className="px-2 py-1 border border-gray-300 capitalize">accuracy</td>
                                 <td
                                     className="px-2 py-1 border border-gray-300 text-center"
                                     colSpan={4}
@@ -173,9 +173,9 @@ export default function ManualTesting() {
     };
 
     return (
-        <div className="p-4 min-h-screen flex items-center justify-center">
+        <div className="p-4 min-h-screen flex justify-center">
             <div className="w-full bg-white rounded-2xl shadow-xl p-8 flex flex-col items-center">
-                <h2 className="text-3xl font-extrabold mb-6 text-center">Manual CSV Upload</h2>
+                <h2 className="text-3xl font-extrabold mb-6 text-center capitalize">Manual CSV Upload</h2>
                 <form
                     onSubmit={handleSubmit}
                     className="w-full max-w-lg flex flex-col items-center space-y-6"
@@ -210,7 +210,7 @@ export default function ManualTesting() {
                 {error && <div className="mt-4 text-red-500 text-center">{error}</div>}
                 {stats && (
                     <div className="mt-8 w-full">
-                        <h3 className="text-xl font-semibold mb-4 text-center ">Results</h3>
+                        <h3 className="text-xl font-semibold mb-4 text-center capitalize">Results</h3>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6 text-center">
                             <div className="bg-indigo-50 rounded-lg p-3">
                                 <div className="text-xs text-gray-500">Precision</div>

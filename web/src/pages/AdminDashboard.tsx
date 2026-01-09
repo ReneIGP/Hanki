@@ -19,18 +19,9 @@ import { Menu } from "lucide-react";
 import apiClient from "@/cfg/api";
 import { useNavigate } from "react-router-dom";
 
-type tabs =
-  | "overview"
-  | "model-control"
-  | "training"
-  | "retraining"
-  | "data-collection"
-  | "labels"
-  | "manual-testing";
 
 export function AdminDashboard() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<tabs>("overview");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const [models, setModels] = useState<TrainedModel[]>([]);
@@ -166,16 +157,6 @@ export function AdminDashboard() {
     };
   }, [models, activeModelId]);
 
-  const handleTrainModel = async (file: File) => {
-    try {
-      await trainModel(file);
-      setActiveTab("model-control");
-      triggerSmartRefetch();
-    } catch (e: any) {
-      alert(e?.message || "Failed to start training");
-    }
-  };
-
   return (
     <div className="flex w-full bg-white text-black overflow-hidden">
       <Dialog open={showConfirmation} onOpenChange={setShowConfirmation}>
@@ -211,8 +192,7 @@ export function AdminDashboard() {
       </Button>
 
       <Tabs
-        onValueChange={(v) => {
-          setActiveTab(v as tabs);
+        onValueChange={() => {
           setIsSidebarOpen(false);
         }}
         defaultValue="overview"
@@ -310,7 +290,7 @@ export function AdminDashboard() {
               {!loading && !error && (
                 <>
                   <div className="overflow-x-auto">
-                    <table className="w-full mt-4 min-w-[768px]">
+                    <table className="w-full mt-4 min-w-3xl">
                       <thead>
                         <tr className="bg-gray-100 text-left">
                           <th className="p-2">Model ID</th>
