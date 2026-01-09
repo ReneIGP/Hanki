@@ -1,3 +1,4 @@
+# Contributor: Stanislaw, Kamil, Dler
 import json
 import os
 from django.contrib.auth.models import User

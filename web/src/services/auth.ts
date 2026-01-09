@@ -1,3 +1,4 @@
+// Contributor: Stanislaw
 import apiClient from "../cfg/api";
 
 export interface LoginCredentials {

@@ -1,3 +1,4 @@
+// Contributor: Dler, Georgi
 import type { Point } from '../types/point';
 
 export const SEQ_LEN = 30;

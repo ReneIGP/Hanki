@@ -139,13 +139,13 @@
 
 ### Tasks:
 - #33 Update ml model @dleri
-- #32 Backend controller refactor
-- #28 Add learning stats
-- #31 Add frame upsampling
-- #30 Bugfix: fix default model selection"
-- #29 Add training a new model to the admin panel
-- #27 Add error message when no model loaded
-- #26 Frontend bugfixes
+- #32 Backend controller refactor @kamilc
+- #28 Add learning stats @pachnik
+- #31 Add frame upsampling @kamilc
+- #30 Bugfix: fix default model selection" @kamilc
+- #29 Add training a new model to the admin panel @penchev
+- #27 Add error message when no model loaded @dleri
+- #26 Frontend bugfixes @kamilc
 
 
 ## W52
@@ -195,8 +195,6 @@
 - #37 Refetch bugfix @renei
 
 
-
-
 ## W02
 ### Meetings
 - 2026 01 05
@@ -220,6 +218,7 @@
 - #47 Prepare for final release @kamilc
 - #52 Implement delete the file from /media/ when the trained model is deleted from the db @renei
 - #51 Add data validation @dleri
+- #57 bugfix digitalocean serving files @pachnik
 
 
 

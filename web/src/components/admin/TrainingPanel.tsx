@@ -1,3 +1,4 @@
+// Contributor: Georgi, Rene
 import React, { useState } from 'react';
 import { trainModel } from '../../services/models';
 import type { RetrainResult } from '../../types/retrainResult';

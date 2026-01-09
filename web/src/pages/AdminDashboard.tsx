@@ -1,3 +1,4 @@
+// Contributor: Dler, Georgi, Kamil, Rene, Stanislaw
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";

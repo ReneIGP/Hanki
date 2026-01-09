@@ -1,3 +1,4 @@
+// Contributor: Georgi, Rene, Kamil
 import React, { useState, useEffect } from 'react';
 import apiClient from '@/cfg/api';
 import type { Model } from '../../types/model';

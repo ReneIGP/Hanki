@@ -1,3 +1,4 @@
+# Contributor: Dler, Kamil, Stanislaw
 """
 Django settings for dit826 project.
 

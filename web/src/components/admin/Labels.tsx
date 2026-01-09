@@ -1,3 +1,4 @@
+// Contributor: Kamil, Rene, Stanislaw
 import { useEffect, useState } from "react";
 import apiClient from "../../cfg/api";
 
@@ -49,7 +50,7 @@ export default function Labels() {
             <div className="mb-2 text-lg font-semibold capitalize">{label.name}</div>
             {label.example_image ? (
               <img
-                src={label.example_image}
+                src={import.meta.env.VITE_API_BASE_URL + `/api/models/labels/${label.id}/image/`}
                 alt={label.name}
                 className="w-32 h-32 object-cover rounded mb-2 border"
               />

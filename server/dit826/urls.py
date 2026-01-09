@@ -1,3 +1,4 @@
+# Contributor: Stanislaw
 """
 URL configuration for dit826 project.
 

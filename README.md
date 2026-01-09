@@ -289,5 +289,8 @@ The project is licensed under the [MIT license](LICENSE).
 
 ---
 
+The final dataset we decided to use
+[Dataset](https://git.chalmers.se/courses/dit826/2025/team7/-/edit/develop/README.md?ref_type=heads)
+
 ## Acknowledgements
 This system combines open-source libraries (Django, React, TensorFlow/Keras, OpenCV) and was designed to be extendable for new datasets, labels and model architectures.
