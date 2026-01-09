@@ -1,3 +1,4 @@
+# Contributor: Kamil, Stanislaw
 """
 ASGI config for dit826 project.
 

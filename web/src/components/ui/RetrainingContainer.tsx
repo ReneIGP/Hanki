@@ -1,3 +1,4 @@
+// Contributor: Georgi, Stanislaw
 import React from 'react';
 import type { Model } from '../../types/model';
 import type { RetrainResult } from '../../types/retrainResult';

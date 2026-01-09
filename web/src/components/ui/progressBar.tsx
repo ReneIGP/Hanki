@@ -1,3 +1,4 @@
+// Contributor: Georgi
 type ProgressBarProps = {
   value: number; // 0–100
   label?: string;

@@ -1,3 +1,4 @@
+// Contributor: Dler, Georgi, Rene, Stanislaw
 import type { MainProps } from "../../types/metricCardProps";
 import { Card } from "../ui/card";
 import { ProgressBar } from "../ui/progressBar";

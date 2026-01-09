@@ -1,3 +1,4 @@
+// Contributor: Georgi, Rene
 import React, { useState, useRef } from 'react';
 
 interface FileUploaderProps {

@@ -1,3 +1,4 @@
+// Contributor: Georgi
 export type RetrainResult = {
     message: string;
     total_samples: number;

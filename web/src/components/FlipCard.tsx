@@ -1,3 +1,4 @@
+// Contributor: Georgi
 interface FlipCardProperties {
     isFlipped: boolean;
     frontContent: React.ReactNode;

@@ -1,3 +1,4 @@
+# Contributor: Kamil, Stanislaw, Georgi, Dler
 from django.core.files.base import ContentFile
 from django.http import FileResponse
 from rest_framework import status
@@ -342,10 +343,8 @@ def getActiveModel(request):
     active_id = active.id if active else None
     return Response({"active_model_id": active_id}, status=status.HTTP_200_OK)
 
-# TODO remove this later, use "getAllLabels" instead
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
-# TODO: we should be cacheing this
 def getCurrentActiveLabels(request):
     try:
         model, encoder = load_latest_model_and_encoder()

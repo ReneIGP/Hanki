@@ -1,3 +1,4 @@
+// Contributor: Dler, Georgi
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { WebCam } from '../Webcam';
 import { SEQ_LEN, FEATURES_PER_FRAME, extractLandmarkVectors, processSequence } from '../../lib/landmarkProcessing';

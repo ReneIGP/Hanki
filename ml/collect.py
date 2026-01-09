@@ -1,3 +1,4 @@
+# Contributor: Kamil, Dler
 import csv
 import math
 import os
@@ -14,8 +15,6 @@ SEQ_LEN = 30
 def get_label():
     return input("Enter the landmark name:")
 
-
-# TODO: kamil: another approach is to duplicate frames
 # I found that the below apporach is recommended more
 # but the frame duplication is also used for some stuff
 # so i think we should try both and see which one works best

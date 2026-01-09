@@ -1,3 +1,4 @@
+# Contributor: Dler, Stanislaw
 image: docker:24.0.5
 
 variables:

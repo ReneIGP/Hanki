@@ -1,3 +1,4 @@
+// Contributor: Dler, Georgi
 import { SEQ_LEN, NUM_LANDMARKS} from './landmarkProcessing';
 import type { CollectedData } from '../types/collectedData';
 

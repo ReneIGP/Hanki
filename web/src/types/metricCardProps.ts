@@ -1,3 +1,4 @@
+// Contributor: Dler, Georgi, Stanislaw
 export type MainProps = {
   modelsAvailable: number;
   accuracy: number;

@@ -1,3 +1,4 @@
+# Contributor: Kamil, Stanislaw, Renee
 from django.db import models
 from django.contrib.auth import get_user_model
 from django.db.models.signals import m2m_changed, post_save, post_delete
