@@ -1,3 +1,4 @@
+// Contributor: Dler, Georgi, Kamil, Rene, Stanislaw
 import { useCallback, useEffect, useState, useRef } from "react";
 import { LearningStartScreen } from "../components/LearningStartScreen";
 import { SignFlipCard } from "../components/SignFlipCard";

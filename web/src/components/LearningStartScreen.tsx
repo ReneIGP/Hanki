@@ -1,3 +1,4 @@
+// Contributor: Dler, Kamil, Georgi, Stanislaw
 import { Button } from "./ui/button";
 
 interface LearningStartScreenProps {

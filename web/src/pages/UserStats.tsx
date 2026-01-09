@@ -1,3 +1,4 @@
+// Contributor: Kamil, Georgi, Rene, Stanislaw
 import apiClient from "@/cfg/api";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";

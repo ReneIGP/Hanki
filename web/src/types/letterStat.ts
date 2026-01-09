@@ -1,3 +1,4 @@
+// Contributor: Georgi
 export type LetterStat = {
     target_letter: string;
     matched_count: number;

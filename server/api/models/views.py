@@ -1,3 +1,4 @@
+# Contributor: Kamil, Stanislaw, Georgi, Dler
 from django.core.files.base import ContentFile
 from rest_framework import status
 from rest_framework.response import Response

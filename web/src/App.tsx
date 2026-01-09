@@ -1,3 +1,4 @@
+// Contributor: Georgi, Stanislaw
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import "./App.css";
 import { AuthProvider } from "./context/AuthContext";

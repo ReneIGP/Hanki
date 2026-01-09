@@ -1,3 +1,4 @@
+// Contributor: Dler, Georgi, Kamil, Stanislaw
 import type { Dispatch, SetStateAction } from "react";
 import { WebCam } from "./Webcam";
 import type { Label } from "@/types/label";

@@ -1,3 +1,4 @@
+// Contributor: Georgi, Rene, Stanislaw
 interface PredictionPanelProps {
     prediction: string | null;
     currentCard: string;

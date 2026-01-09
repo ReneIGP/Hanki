@@ -1,3 +1,4 @@
+// Contributor: Georgi
 export type CollectedData = {
   label: string;
   data: number[][];

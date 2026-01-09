@@ -1,3 +1,4 @@
+// Contributor: Stanislaw
 import { Link } from "react-router-dom";
 
 export function NotFound() {

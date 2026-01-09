@@ -1,3 +1,4 @@
+# Contributor: Georgi, Stanislaw
 FROM node:25-alpine
 
 WORKDIR /client

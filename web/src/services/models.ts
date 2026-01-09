@@ -1,3 +1,4 @@
+// Contributor: Kamil, Georgi, Rene, Stanislaw
 import apiClient from "../cfg/api";
 
 export interface TrainedModel {

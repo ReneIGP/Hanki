@@ -1,3 +1,4 @@
+// Contributor: Kamil, Rene, Stanislaw
 import { useEffect, useState } from "react";
 import apiClient from "../../cfg/api";
 
