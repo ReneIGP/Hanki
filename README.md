@@ -2,7 +2,7 @@
 
 A real-time American Sign Language (ASL) alphabet recognition and learning platform using AI and computer vision. This system combines interactive learning with advanced machine learning to help users practice and master ASL hand signs.
 
-**Live Deployment:** http://34.88.161.175/
+**Live Deployment:** https://app-63h9g.ondigitalocean.app/login
 
 ---
 
