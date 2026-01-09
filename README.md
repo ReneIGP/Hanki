@@ -9,16 +9,17 @@ A real-time American Sign Language (ASL) alphabet recognition and learning platf
 ## Table of Contents
 
 1. [Project Overview](#project-overview)
-2. [Key Features](#key-features)
-3. [System Architecture](#system-architecture)
-4. [Technology Stack](#technology-stack)
-5. [Project Setup](#project-setup)
-6. [Running the Application](#running-the-application)
-7. [Project Structure](#project-structure)
-8. [Development Guide](#development-guide)
-9. [Testing](#testing)
-10. [Deployment](#deployment)
-11. [Target Users](#target-users)
+2. [Target Users](#target-users)
+3. [Key Features](#key-features)
+4. [System Architecture](#system-architecture)
+5. [Technology Stack](#technology-stack)
+6. [Project Setup](#project-setup)
+7. [Running the Application](#running-the-application)
+8. [Admin Guide](#admin-guide)
+9. [Deployment](#deployment)
+10. [License](#license)
+11. [Contributing](#contributing)
+12. [Acknowledgements](#acknowledgements)
 
 ---
 
@@ -36,139 +37,250 @@ The ASL Hand-Sign Recognition System is a full-stack web application designed to
 
 ---
 
-Target Users
-------------
-- ASL Learners: practice and receive instant feedback for the ASL alphabet
-- Educators: provide interactive exercises and track student progress
-- Hearing Individuals: understand basic ASL alphabet signs in real-time
-- Accessibility Advocates: tools for inclusive communication support
+## 👥 Target Users
 
-Key Features
-------------
-- Real-time ASL alphabet recognition via webcam
-- Web UI for practice, testing and model-management (retraining, upload)
-- Admin pages for collecting labeled data and monitoring model performance
-- Retraining pipeline and model versioning
+### ASL Learners
+Individuals wanting to practice the ASL alphabet with interactive feedback and progress tracking.
 
-System Architecture
--------------------
+### Educators
+Teachers needing tools to help students practice ASL in classroom settings.
+
+### Hearing Individuals
+People interested in understanding and learning basic ASL communication.
+
+### Accessibility Advocates
+Organizations promoting inclusive communication and accessibility initiatives.
+
+---
+
+## Key Features
+
+### Learning Mode (End Users)
+- **Real-time Sign Recognition:** Live prediction feedback as users perform signs
+- **Example Guidance:** Visual demonstrations of target signs
+- **Performance Statistics:** Track success/failure rates for each sign
+- **Progression System:** Monitor mastered vs. unlearned signs
+- **Camera Integration:** Seamless webcam access with permission handling
+- **Dynamic & Static Signs:** Support for single frames and video sequences
+
+### Admin Interface
+- **Model Management:** Upload, train, retrain, and deploy models
+- **Data Collection:** Capture hand landmarks using MediaPipe
+- **Performance Testing:** Manually test model accuracy on datasets
+- **Version Control:** Deploy new models or rollback to previous versions
+- **Training Configuration:** Adjust epochs, batch sizes, and other hyperparameters
+
+---
+
+## System Architecture
 The application is split into three main parts:
 - Frontend: React + TypeScript app located in the `web/` folder; handles the webcam, user interactions and visualization.
 - Backend: Django REST API located in the `server/` folder; serves APIs, stores metadata and manages uploaded datasets and trained model references.
 - Machine Learning: training and inference utilities in the `ml/` folder; models are saved to `ml/models/` and served or used by the backend as needed.
 
-Technical Stack
----------------
-- Programming Language: Python 3.9+
-- Web Framework: Django (backend) + React (frontend)
-- Machine Learning: scikit-learn, TensorFlow / Keras (modeling and training)
-- Computer Vision: OpenCV (preprocessing, landmark handling)
-- Database: SQLite (development / lightweight storage)
-- Containerization: Docker
-- Orchestration: Kubernetes (intended for GKE deployment)
-- Version Control: Git (GitLab)
+For a full overview of the system architecture as well as the requirements that shape the system, click [here](https://git.chalmers.se/courses/dit826/2025/team7/-/wikis/home)    
 
-Repository Layout (high level)
------------------------------
-- `web/` — React frontend (TypeScript)
-- `server/` — Django backend, APIs and migrations
-- `ml/` — Training scripts, model files and utilities
-- `k8s/` — Kubernetes manifests and deploy helpers
-- `insomnia/` — API tests and example requests
+---
 
-Quickstart — Docker Compose (recommended)
-----------------------------------------
-From the project root, build and run the full stack (backend + frontend):
+## Technology Stack
 
-```bash
-docker compose up --build
+### Frontend
+- **Framework:** React 19.2.0 with TypeScript
+- **Styling:** Tailwind CSS 4.1.17
+- **Vision:** MediaPipe Tasks Vision 0.10.22
+- **HTTP Client:** Axios 1.13.2
+- **Router:** React Router DOM 7.9.6
+
+### Backend
+- **Framework:** Django 4.2+ with Channels (WebSocket support)
+- **API:** Django REST Framework
+- **ML Frameworks:** TensorFlow/Keras, scikit-learn
+- **Computer Vision:** OpenCV, MediaPipe
+- **Database:** SQLite
+- **Async:** Daphne ASGI server
+
+### Machine Learning
+- **Model Architecture:** LSTM (Recurrent Neural Network)
+- **Input:** Normalized hand landmark vectors
+- **Output:** ASL sign classification
+- **Accuracy Target:** >80% on ASL alphabet
+- **Training:** Mini-batch gradient descent with Adam optimizer
+
+### DevOps & Deployment
+- **Containerization:** Docker
+- **Orchestration/Deployment:** DigitalOcean App Platform
+- **CI/CD:** GitLab CI/CD Pipeline
+- **Repository:** GitLab
+- **Testing:** Unit tests integrated in CI/CD
+
+---
+
+## Project Setup
+
+### Prerequisites
+
+- **Node.js:** 20.0.0 or higher
+- **Python:** 3.9 or higher
+- **Docker:** Latest version
+- **Docker Compose:** Latest version
+- **Git:** For version control
+
+### Installation
+
+#### 1. Clone the Repository
+
+```zsh
+git clone <repository-url>
+cd <project-name>
 ```
 
-Stop and remove containers:
+#### 2. Backend Setup
 
-```bash
-docker compose down
-```
-
-Local development
------------------
-Backend (Python / Django)
-
-1. Create a Python 3.9+ virtual environment and activate it.
-2. Install requirements:
-
-```bash
+```zsh
 cd server
 pip install -r requirements.txt
 ```
 
-3. Apply migrations and run the development server (or use the provided run scripts):
+#### 3. Frontend Setup
 
-```bash
-python manage.py migrate
-python manage.py runserver 0.0.0.0:8000
-```
-
-Alternatively, the repository includes `run.sh` for containerized runs and uses `daphne` for ASGI hosting in production/test setups: `daphne dit826.asgi:application`.
-
-Frontend (React)
-
-1. Install Node.js (recommended Node 16+ / 18+) and npm.
-2. Install dependencies and run dev server:
-
-```bash
+```zsh
 cd web
 npm install
+```
+
+---
+
+## Running the Application
+
+### Option 1: Full Stack with Docker Compose (Recommended)
+
+From the root directory:
+
+```zsh
+docker compose up --build
+```
+
+This will start:
+- React frontend on `http://localhost:5173`
+- Django backend on `http://localhost:8000`
+- SQLite database with persistent storage
+
+To stop and clean up:
+
+```zsh
+docker compose down
+```
+
+### Option 2: Local Development
+
+#### Start Backend (Terminal 1)
+
+```zsh
+cd server
+daphne dit826.asgi:application
+```
+
+The backend will be available at `http://localhost:8000`
+
+#### Start Frontend (Terminal 2)
+
+```zsh
+cd web
 npm run dev
 ```
 
-3. Production build:
+The frontend will be available at `http://localhost:5173`
 
-```bash
-npm run build
-```
+### Option 3: Production Build
 
-Machine Learning / Training
---------------------------
-- Training scripts and helpers live in `ml/` (see `ml/train.py`, `ml/train_utils.py`).
-- Training data is stored in `training_data/` and `server/media/training_data/` depending on workflow.
-- Trained models are saved under `ml/models/` (example: `gesture_lstm_1classes_12epochs_2025-12-11_17-25-09.pt`).
-- For dataset format and preprocessing see `ml/landmarks.csv` and `server/api/fixtures` for example landmarks.
-
-To retrain or run experiments, inspect `ml/train.py` and the utilities in `ml/`. Exact CLI usage is in the script header and `ml/README.md`.
-
-API & Endpoints
-----------------
-- API routes are defined in the `server/api/` package. See `server/api/urls.py` and `server/api/views.py` for available endpoints (predictions, model management, data upload).
-- Insomnia examples are included in the `insomnia/` directory for quick testing.
-
-Data Collection
----------------
-- The app supports collecting labeled webcam landmark data via the admin/data collection UI in the frontend. Collected CSVs and JSON fixtures are stored in `server/media/training_data/` and `server/api/fixtures/` for reference.
-
-Deployment (Kubernetes)
------------------------
-- `k8s/` contains Kubernetes manifests for deployments and services and a small `deploy.sh` helper to apply resources.
-- The project was developed with GKE in mind; adjust image names and secrets for your cloud provider and container registry.
-
-Environment & Configuration
----------------------------
-- The Django app respects standard environment configuration variables (e.g., `DJANGO_SETTINGS_MODULE`, `SECRET_KEY`, `DATABASE_URL`) — configure them for production deployments.
-- For local development the default SQLite DB is used (see `server/db.sqlite3`).
-
-Testing
--------
-- Backend tests live in `server/test/` and `server/api/tests.py`. Run Django tests with:
-
-```bash
+Backend:
+```zsh
 cd server
-python manage.py test
+chmod +x ./run.sh
+./run.sh
 ```
 
-Contributing
-------------
+Frontend:
+```zsh
+cd web
+npm run build
+npm run preview
+```
+
+---
+
+## Admin Guide
+
+### Adding New ASL Signs
+
+1. Collect training data using the Admin Interface data collection tool
+2. Export landmarks as CSV files
+3. See the guide for training/retraining/testing to see how to use the CSV files
+
+### Adding new labels
+
+1. Gather appropriate images for the new labels that you want to add
+2. Head to the labels section of the admin dashboard
+3. Create names for the new labels and upload the correct image to each
+
+### Testing accuracy
+
+1. Collect appropriate data in the .csv format that you want to test a model on
+2. Choose the model you want to test and activate it from the model control dashboard
+3. Go to the testing section of the admin dashboard
+4. Upload the .csv data and wait to see the results of how the model performed on that data.
+
+### Training/Retrainging models
+
+1. Collect appropriate data in the .csv format that you want to train/retrain a model on
+2. Go to the section specified for training/retraining
+3. If training a new model from scratch, upload the data and choose for how many epochs you want the model to be trained
+4. If retraining an existing model, choose which model to retrain, upload the data and choose for how many epochs you want the model to be retrained
+5. Enjoy your newly trained model.
+
+---
+
+## Deployment
+
+### Docker Containerization
+
+Build image:
+```zsh
+docker build -t <project-name>:latest .
+```
+
+Run container:
+```zsh
+docker run -p 8000:8000 -p 5173:5173 <project-name>:latest
+```
+
+### Digital Ocean Deployment
+
+The application is deployed on DigitalOcean App Platform. The platform automatically handles containerization, builds, and manages the application infrastructure based on the provided docker-compose configuration.
+The deployment process is automated through GitLab integration. When changes are pushed to the main branch, DigitalOcean automatically detects the updates, builds the Docker containers, and deploys the services. The platform manages both the React frontend and Django backend as separate services, with the database persisted in a dedicated volume.
+The application includes health checks and automatic rollback capabilities. In the event of a failed deployment, the previous stable version is maintained and can be restored through the DigitalOcean App Platform dashboard. Environment variables and sensitive configuration are managed securely through the platform's dashboard.
+Live deployment is accessible at http://34.88.161.175/
+
+---
+
+## License
+This project is developed by Team 7. For questions, reach out to the project maintainers via the repository issue tracker or emails.
+The project is licensed under the [MIT license]().
+
+---
+
+## Contributing
 - Please follow the repository coding style and add tests for new functionality.
-- Open issues and merge requests should target the `main` branch; provide reproducible steps and any sample data required.
+- Open issues and merge requests should target the `development` branch; provide reproducible steps and any sample data required.
+
+### For example:
+
+1. Create an issue that describes your idea
+2. Create a feature branch: `git checkout -b feature/your-feature`
+3. Commit changes: `git commit -am 'Add feature'`
+4. Push to branch: `git push origin feature/your-feature`
+5. Open a merge request
+
 
 Where to look next
 ------------------
@@ -176,14 +288,7 @@ Where to look next
 - Backend entry: `server/manage.py` and `server/dit826/settings.py`
 - ML utilities: `ml/train.py`, `ml/collect.py`, `ml/app.py`
 
-License & Contact
------------------
-This project is developed by Team 7. For questions, reach out to the project maintainers via the repository issue tracker or emails.
-The project is licensed under the MIT license.
+---
 
-Acknowledgements
-----------------
+## Acknowledgements
 This system combines open-source libraries (Django, React, TensorFlow/Keras, OpenCV) and was designed to be extendable for new datasets, labels and model architectures.
-
---
-Updated README — actionable steps to run and develop are included above.
