@@ -1,8 +1,40 @@
 # ASL Hand-Sign Recognition System
 
-Project Overview
-----------------
-The ASL Hand-Sign Recognition System is a data-intensive AI application that provides real-time American Sign Language (ASL) alphabet recognition through a web interface. It combines a Django backend, a React frontend, and machine learning models for computer-vision-based sign detection and classification.
+A real-time American Sign Language (ASL) alphabet recognition and learning platform using AI and computer vision. This system combines interactive learning with advanced machine learning to help users practice and master ASL hand signs.
+
+**Live Deployment:** http://34.88.161.175/
+
+---
+
+## Table of Contents
+
+1. [Project Overview](#project-overview)
+2. [Key Features](#key-features)
+3. [System Architecture](#system-architecture)
+4. [Technology Stack](#technology-stack)
+5. [Project Setup](#project-setup)
+6. [Running the Application](#running-the-application)
+7. [Project Structure](#project-structure)
+8. [Development Guide](#development-guide)
+9. [Testing](#testing)
+10. [Deployment](#deployment)
+11. [Target Users](#target-users)
+
+---
+
+## Project Overview
+
+The ASL Hand-Sign Recognition System is a full-stack web application designed to recognize and teach American Sign Language signs using real-time hand tracking and deep learning. The system utilizes Google's MediaPipe HandLandmarker for robust hand detection across diverse lighting conditions and skin tones, combined with an LSTM-based neural network for sign classification.
+
+### Core Objectives
+
+- Recognize all types of ASL hand signs (alphabet, numbers, and common phrases)
+- Provide interactive learning mode with real-time feedback
+- Enable administrators to train, retrain, and deploy ML models
+- Support manual data collection for model improvement
+- Ensure accessibility and inclusive communication
+
+---
 
 Target Users
 ------------
@@ -146,7 +178,8 @@ Where to look next
 
 License & Contact
 -----------------
-This project is developed by Team 7. For questions, reach out to the project maintainers via the repository issue tracker or your project channel.
+This project is developed by Team 7. For questions, reach out to the project maintainers via the repository issue tracker or emails.
+The project is licensed under the MIT license.
 
 Acknowledgements
 ----------------
