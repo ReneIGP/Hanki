@@ -457,7 +457,6 @@ def getLabelById(request, label_id):
         return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
 def get_image(request, label_id):
     """
     Serves a specific image file from the server.
