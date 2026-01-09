@@ -13,7 +13,8 @@ from api.models.views import (
     getAllLabels,
     uploadLabelImage,
     getLabelById,
-    evaluateModelOnCSV
+    evaluateModelOnCSV,
+    get_image
 )
 from api.user.views import signup, getStats, is_staff
 
@@ -37,5 +38,6 @@ urlpatterns = router.urls + [
     path('models/labels/', getAllLabels, name="all-labels"),
     path('models/labels/<int:label_id>/upload-image/', uploadLabelImage, name="upload-label-image"),
     path('models/labels/<int:label_id>/', getLabelById, name='get_label_by_id'),
+    path('models/labels/<int:label_id>/image/', get_image, name='get_label_image_by_id'),
     path('models/evaluate-csv/', evaluateModelOnCSV, name='evaluate-csv'),
 ]
